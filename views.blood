@@ -1,0 +1,302 @@
+/// HTML for every page. All text from GitHub goes through `html"..."`, which escapes it.
+namespace bloodapps.views
+
+const REPO_TOPIC_URL: str = "https://github.com/topics/blood-lang"
+
+/// The directory's path for a category and page: `/`, `/page/2`, `/category/ai-agents/page/2`.
+pub fn list_path(category: str, page: u64) -> str {
+    let path = if category.is_empty() { "" } else { "/category/$category" }
+    if page > 1 { path.push("/page/$page") }
+    if path.is_empty() { "/" } else { path }
+}
+
+/// The address for these choices. Search text and sorting stay in the query string.
+pub fn url_for(text: str, category: str, order: bloodapps.Order, page: u64) -> str {
+    let query = ""
+    if !text.is_empty() { std.url.push_query(mut query, "q", text) }
+    if order != .Stars {
+        if !query.is_empty() { query.push("&") }
+        std.url.push_query(mut query, "sort", order.slug())
+    }
+    let path = list_path(category, page)
+    if query.is_empty() { path } else { "$path?$query" }
+}
+
+/// The path of a project's own page.
+pub fn project_path(repo: str) -> str { "/projects/$repo" }
+
+/// What search engines and link previews need to know about one page.
+pub struct Meta {
+    /// Where the site is reachable, such as `https://example.com`, without a trailing slash.
+    pub base: str
+    pub path: str
+    pub title: str
+    pub description: str
+}
+
+priv fn shelf_title(slug: str) -> str {
+    match bloodapps.find_category(slug) {
+        .Some(c) => c.title.clone()
+        .None => ""
+    }
+}
+
+/// `1 project`, `2 projects`.
+pub fn counted(n: u64, one: str) -> str {
+    if n == 1 { "1 $one" } else { "$n ${one}s" }
+}
+
+priv fn layout(m: Meta, move body: html.Html) -> html.Html {
+    let address = "${m.base}${m.path}"
+    let image = "${m.base}/og.png"
+    html"""
+    <!DOCTYPE html>
+    <html lang="en" prefix="og: https://ogp.me/ns#">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${m.title}</title>
+    <meta name="description" content="${m.description}">
+    <link rel="canonical" href="$address">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Blood apps">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="${m.title}">
+    <meta property="og:description" content="${m.description}">
+    <meta property="og:url" content="$address">
+    <meta property="og:image" content="$image">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Blood apps: find something built with Blood">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/style.css">
+    </head>
+    <body>
+    <a class="skip" href="#main">Skip to content</a>
+    $body
+    </body>
+    </html>
+    """
+}
+
+priv fn footer(synced: str) -> html.Html {
+    html"""
+    <footer class="band">
+    <p>Listings and descriptions come from GitHub, last synced $synced. This is a community directory, not an official Blood site.</p>
+    <p><a href="/about">How projects get listed</a> <a href="/api/listings">JSON</a> <a href="https://blood-lang.org">Blood language</a></p>
+    </footer>
+    """
+}
+
+priv fn topbar() -> html.Html {
+    html"""
+    <header class="band bar"><a class="home" href="/"><img src="/icon.svg" alt="" width="22" height="28">Blood apps</a><a href="/about">Get listed</a></header>
+    """
+}
+
+priv fn current(on: bool) -> html.Attrs {
+    if on { html.Attrs.new().aria("current", "true") } else { html.Attrs.new() }
+}
+
+priv fn row(l: bloodapps.Listing) -> html.Html {
+    let shelf = shelf_title(l.category)
+    html"""
+    <li>
+    <h2><a href="${project_path(l.repo)}">${l.name()}</a> <span>${l.owner()}</span></h2>
+    <p>${l.summary}</p>
+    <dl><div><dt>Stars</dt><dd class="stars">${l.stars}</dd></div><div><dt>Category</dt><dd>$shelf</dd></div><div><dt>Updated</dt><dd>${l.pushed}</dd></div></dl>
+    </li>
+    """
+}
+
+priv fn rows(items: Vec<bloodapps.Listing>) -> html.Html {
+    let out: Vec<html.Html> = []
+    for l in items { out.push(row(l)) }
+    html"""
+        <ul class="rows">$out</ul>
+        """
+}
+
+priv fn shelves(c: bloodapps.Catalog, q: bloodapps.Query) -> html.Html {
+    let links: Vec<html.Html> = []
+    let all = current(q.category.is_empty())
+    links.push(html"""
+        <a href="${url_for(q.text, "", q.order, 1)}" $all>All <span>${c.listings.len()}</span></a>
+        """)
+    for shelf in bloodapps.categories() {
+        let here = current(q.category == shelf.slug)
+        links.push(html"""
+            <a href="${url_for(q.text, shelf.slug, q.order, 1)}" $here>${shelf.title} <span>${c.count_in(shelf.slug)}</span></a>
+            """)
+    }
+    html"""
+        <nav class="band shelves" aria-label="Categories">$links</nav>
+        """
+}
+
+priv fn sorts(q: bloodapps.Query) -> html.Html {
+    let options: Vec<(bloodapps.Order, str)> = [(.Stars, "Most stars"), (.Updated, "Recently updated"), (.Newest, "Newest"), (.Name, "Name")]
+    let links: Vec<html.Html> = []
+    for o in options {
+        let here = current(q.order == o.0)
+        links.push(html"""
+            <a href="${url_for(q.text, q.category, o.0, 1)}" $here>${o.1}</a>
+            """)
+    }
+    html"""
+        <nav class="sorts" aria-label="Sort by">$links</nav>
+        """
+}
+
+priv fn pager(q: bloodapps.Query, r: bloodapps.Results) -> html.Html {
+    if r.pages == 1 { return html.Html.empty() }
+    let prev = if r.page > 1 {
+        html"""
+            <a rel="prev" href="${url_for(q.text, q.category, q.order, r.page - 1)}">Previous</a>
+            """
+    } else {
+        html.Html.empty()
+    }
+    let next = if r.page < r.pages {
+        html"""
+            <a rel="next" href="${url_for(q.text, q.category, q.order, r.page + 1)}">Next</a>
+            """
+    } else {
+        html.Html.empty()
+    }
+    html"""
+        <nav class="pager" aria-label="Pages">$prev<span>Page ${r.page} of ${r.pages}</span>$next</nav>
+        """
+}
+
+/// The directory page: search, categories and one page of results.
+pub fn directory(c: bloodapps.Catalog, q: bloodapps.Query, base: str) -> html.Html {
+    let r = c.search(q)
+    let heading = counted(r.total, "project")
+    let found = if r.total == 0 {
+        html"""
+            <p class="none">Nothing matches that search. <a href="/">Show every project</a></p>
+            """
+    } else {
+        rows(r.items)
+    }
+    let shelf = bloodapps.find_category(q.category)
+    let title = match shelf {
+        .Some(s) => "${s.title} built with Blood"
+        .None => "Apps, tools and libraries built with Blood"
+    }
+    let h1 = if shelf is .Some(s) { "${s.title} built with Blood" } else { "Find something built with Blood" }
+    let intro = match shelf {
+        .Some(s) => s.blurb.clone()
+        .None => "${c.listings.len()} open-source apps, tools and libraries from GitHub, checked for real Blood source."
+    }
+    let numbered = if r.page > 1 { "$title, page ${r.page}" } else { title }
+    let sort = if q.order == .Stars {
+        html.Html.empty()
+    } else {
+        html"""
+        <input type="hidden" name="sort" value="${q.order.slug()}">
+        """
+    }
+    let meta = Meta { base: base.clone(), path: list_path(q.category, r.page), title: "$numbered | Blood apps", description: intro.clone() }
+    layout(meta, html"""
+    <header class="band hero">
+    <svg class="drop" viewBox="0 0 200 260" aria-hidden="true"><path class="d1" d="M100 0C128 62 190 108 190 168a90 90 0 0 1-180 0C10 108 72 62 100 0Z"/><path class="d2" d="M100 0C128 62 190 108 190 168a90 90 0 0 1-148 69C120 240 160 190 146 130 138 92 112 50 100 0Z"/><path class="d3" d="M44 150c-8 30 4 58 28 70" /></svg>
+    <div>
+    <p class="site"><a href="/">Blood apps</a> <a href="/about">Get listed</a></p>
+    <h1>$h1</h1>
+    <p>$intro</p>
+    <form action="${list_path(q.category, 1)}" method="get" role="search">
+    <label for="q">Search projects</label>
+    <input id="q" name="q" type="search" value="${q.text}" placeholder="terminal, database, mac app" autocomplete="off">
+    $sort
+    <button>Search</button>
+    </form>
+    </div>
+    </header>
+    ${shelves(c, q)}
+    <main id="main" class="band">
+    <div class="tools"><p>$heading</p>${sorts(q)}</div>
+    $found
+    ${pager(q, r)}
+    </main>
+    ${footer(c.synced)}
+    """)
+}
+
+priv fn fact(name: str, value: str) -> html.Html {
+    if value.is_empty() { return html.Html.empty() }
+    html"""
+        <div><dt>$name</dt><dd>$value</dd></div>
+        """
+}
+
+/// One project's page, with others from the same category below.
+pub fn project(c: bloodapps.Catalog, l: bloodapps.Listing, base: str) -> html.Html {
+    let shelf = shelf_title(l.category)
+    let home = if l.homepage.is_empty() {
+        html.Html.empty()
+    } else {
+        html"""
+            <a href="${l.homepage}" rel="noopener nofollow">Website</a>
+            """
+    }
+    let topics: Vec<html.Html> = []
+    for t in l.topics { topics.push(html"""
+        <a href="${url_for(t, "", .Stars, 1)}">$t</a>
+        """) }
+    let source = if l.blood_files == 0 { "" } else { counted(l.blood_files, "Blood file") }
+    let meta = Meta { base: base.clone(), path: project_path(l.repo), title: "${l.name()} by ${l.owner()} | Blood apps", description: l.summary.clone() }
+    layout(meta, html"""
+    ${topbar()}
+    <main id="main">
+    <section class="band project">
+    <p><a href="${url_for("", l.category, .Stars, 1)}">$shelf</a></p>
+    <h1>${l.name()}</h1>
+    <p class="lead">${l.summary}</p>
+    <p class="go"><a class="main" href="https://github.com/${l.repo}" rel="noopener">View on GitHub</a>$home</p>
+    <dl>${fact("Stars", "${l.stars}")}${fact("By", l.owner())}${fact("License", l.license)}${fact("Source", source)}${fact("Created", l.created)}${fact("Last push", l.pushed)}</dl>
+    <p class="topics">$topics</p>
+    </section>
+    <section class="band"><h2 class="more">More in $shelf</h2>${rows(c.related(l, 5))}</section>
+    </main>
+    ${footer(c.synced)}
+    """)
+}
+
+/// How the directory chooses what to list.
+pub fn about(synced: str, base: str) -> html.Html {
+    let meta = Meta { base: base.clone(), path: "/about", title: "Get your Blood project listed | Blood apps", description: "How open-source projects written in Blood get into the directory, what a listing means, and how to use the data." }
+    layout(meta, html"""
+    ${topbar()}
+    <main id="main" class="band prose">
+    <h1>Get your project listed</h1>
+    <p>The directory finds public GitHub repositories on its own. The surest way in is to add the <a href="$REPO_TOPIC_URL">blood-lang topic</a>. The blood topic works too, and so does saying "written in Blood" in your description or README.</p>
+    <p>A project appears after the next sync if it:</p>
+    <ul>
+    <li>has at least ${bloodapps.sync.MIN_STARS} stars</li>
+    <li>has a description</li>
+    <li>contains .blood source files, unless it is a curated list about Blood</li>
+    <li>is not a fork and not archived</li>
+    </ul>
+    <p>Projects that no search finds can be added by hand.</p>
+    <h2>What a listing means</h2>
+    <p>Only that the project meets those rules. Nobody here has reviewed the code, and claims about speed or safety are the authors' own. Blood is pre-alpha, so read the source before you run something that matters.</p>
+    <h2>Use the data</h2>
+    <p><a href="/api/listings">/api/listings</a> returns the listings as JSON and takes q, category, sort and page as query values.</p>
+    </main>
+    ${footer(synced)}
+    """)
+}
+
+/// The page for an address that doesn't exist.
+pub fn not_found(synced: str, base: str) -> html.Html {
+    let meta = Meta { base: base.clone(), path: "/", title: "Page not found | Blood apps", description: "This page does not exist. Browse open-source apps, tools and libraries written in Blood." }
+    layout(meta, html"""
+    ${topbar()}
+    <main id="main" class="band prose"><h1>That page isn't here</h1><p>The project may have been renamed or removed. <a href="/">Browse the directory</a></p></main>
+    ${footer(synced)}
+    """)
+}

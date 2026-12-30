@@ -1,0 +1,131 @@
+/// Routes and responses.
+namespace bloodapps
+
+/// Everything the server needs in memory, read once at startup.
+pub struct Site {
+    pub catalog: Catalog
+    pub css: str
+    pub icon: str
+    pub share_image: Vec<u8>
+    /// Where the site is reachable, without a trailing slash; link previews need full addresses.
+    pub base: str
+}
+
+/// One page of `/api/listings`.
+@derive(std.Json)
+pub struct ApiPage {
+    pub synced: str
+    pub total: u64
+    pub page: u64
+    pub pages: u64
+    pub listings: Vec<Listing>
+}
+
+const HOME: u32 = 0
+const PROJECT: u32 = 1
+const ABOUT: u32 = 2
+const API: u32 = 3
+const CSS: u32 = 4
+const ICON: u32 = 5
+const HOME_PAGE: u32 = 6
+const CATEGORY: u32 = 7
+const CATEGORY_PAGE: u32 = 8
+const SHARE_IMAGE: u32 = 9
+
+const POLICY: str = "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+/// Reads `q`, `category`, `sort` and `page` from a query string, as the API takes them; anything missing or malformed takes its default.
+pub fn Query.parse(raw: str) -> Query {
+    let category = std.url.query_param(raw, "category") ?? ""
+    Query {
+        text: (std.url.query_param(raw, "q") ?? "").trim()
+        category: if find_category(category) is .Some(_) { category } else { "" }
+        order: Order.from_slug(std.url.query_param(raw, "sort") ?? "")
+        page: std.num.parse_u64(std.url.query_param(raw, "page") ?? "") ?? 1
+    }
+}
+
+priv fn page(status: u16, move body: html.Html) -> http.Response {
+    http.Response.html(status, move body).with_header("Content-Security-Policy", POLICY)
+}
+
+priv fn asset(body: str, content_type: str) -> http.Response {
+    http.Response.text(200, body.clone())
+        .with_content_type(content_type)
+        .with_header("Cache-Control", "public, max-age=300")
+}
+
+priv fn missing(site: Site) -> http.Response {
+    page(404, views.not_found(site.catalog.synced, site.base))
+}
+
+/// One page of the directory. `number` is the page as written in the path, or `None` for the first.
+/// Each page has one address: `/page/1` redirects and a page past the end is a 404.
+priv fn directory(site: Site, raw: str, category: str, number: Option<str>) -> http.Response {
+    if !category.is_empty() && find_category(category) is .None { return missing(site) }
+    let asked = Query.parse(raw)
+    let wanted: u64 = if number is .Some(n) { std.num.parse_u64(n) ?? 0 } else { 1 }
+    if wanted == 0 { return missing(site) }
+    if wanted == 1 && number is .Some(_) {
+        return http.Response.empty(301).with_header("Location", views.url_for(asked.text, category, asked.order, 1))
+    }
+    let q = Query { text: asked.text.clone(), category: category.clone(), order: asked.order, page: wanted }
+    if wanted > site.catalog.search(q).pages { return missing(site) }
+    page(200, views.directory(site.catalog, q, site.base))
+}
+
+priv fn respond(site: Site, req: http.Request) -> http.Response {
+    let raw = std.text.from_utf8_lossy(req.query())
+    match req.route_id {
+        HOME => directory(site, raw, "", .None)
+        HOME_PAGE => directory(site, raw, "", req.param(0))
+        CATEGORY => directory(site, raw, req.param(0) ?? "", .None)
+        CATEGORY_PAGE => directory(site, raw, req.param(0) ?? "", req.param(1))
+        PROJECT => {
+            let repo = "${req.param(0) ?? ""}/${req.param(1) ?? ""}"
+            match site.catalog.lookup(repo) {
+                .Some(l) => page(200, views.project(site.catalog, l, site.base))
+                .None => missing(site)
+            }
+        }
+        ABOUT => page(200, views.about(site.catalog.synced, site.base))
+        API => {
+            let r = site.catalog.search(Query.parse(raw))
+            let answer = ApiPage { synced: site.catalog.synced.clone(), total: r.total, page: r.page, pages: r.pages, listings: r.items.clone() }
+            http.Response.text(200, std.json.encode(answer)).with_content_type("application/json")
+        }
+        CSS => asset(site.css, "text/css; charset=utf-8")
+        ICON => asset(site.icon, "image/svg+xml")
+        SHARE_IMAGE => http.Response.bytes(200, site.share_image.clone())
+            .with_content_type("image/png")
+            .with_header("Cache-Control", "public, max-age=86400")
+        _ => missing(site)
+    }
+}
+
+/// The website, answering from `site`.
+pub layer Site.App(site: Site): http.App {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Get, "/", HOME)?
+        b.add(.Get, "/page/{page}", HOME_PAGE)?
+        b.add(.Get, "/category/{category}", CATEGORY)?
+        b.add(.Get, "/category/{category}/page/{page}", CATEGORY_PAGE)?
+        b.add(.Get, "/projects/{owner}/{name}", PROJECT)?
+        b.add(.Get, "/og.png", SHARE_IMAGE)?
+        b.add(.Get, "/about", ABOUT)?
+        b.add(.Get, "/api/listings", API)?
+        b.add(.Get, "/style.css", CSS)?
+        b.add(.Get, "/icon.svg", ICON)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        let answer = if req.match_status == 404 {
+            missing(site)
+        } else if http.unmatched_response(req) is .Some(refused) {
+            refused.clone()
+        } else {
+            respond(site, req)
+        }
+        answer.with_header("X-Content-Type-Options", "nosniff")
+    }
+}

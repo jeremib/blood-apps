@@ -1,0 +1,6 @@
+[
+  "anomalyco/switchblade",
+  "lukeed/blake3",
+  "lukeed/xxhash",
+  "ngutman/diskpulse"
+]

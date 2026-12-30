@@ -1,0 +1,160 @@
+namespace bloodapps.tests
+
+fn listing(repo: str, stars: u64, category: str) -> bloodapps.Listing {
+    bloodapps.Listing {
+        repo: repo.clone()
+        summary: "A <b>fast</b> tool"
+        category: category.clone()
+        stars
+        license: "MIT"
+        homepage: ""
+        topics: ["blood-lang"]
+        created: "2026-12-12"
+        pushed: "2026-12-30"
+        blood_files: 3
+    }
+}
+
+fn sample() -> bloodapps.Catalog {
+    bloodapps.Catalog {
+        synced: "2026-12-30"
+        listings: [listing("ada/engine", 5, "games-graphics-media"), listing("bob/Grep", 40, "terminal-tools"), listing("cy/abacus", 9, "terminal-tools")]
+    }
+}
+
+fn site() -> bloodapps.Site {
+    bloodapps.Site { catalog: sample(), css: "body{}", icon: "<svg/>", share_image: [137, 80], base: "https://blood.example" }
+}
+
+fn body_of(r: http.Response) -> str {
+    match r.body {
+        .Text(t) => t.clone()
+        _ => ""
+    }
+}
+
+fn repo(stars: u64, summary: Option<str>, homepage: str) -> bloodapps.sync.Repo {
+    bloodapps.sync.Repo {
+        repo: "ada/engine"
+        summary: summary.clone()
+        homepage: .Some(homepage.clone())
+        stars
+        created: "2026-12-12T01:26:58Z"
+        pushed: "2026-12-30T10:00:00Z"
+        license: .None
+        topics: bloodapps.sync.Topics { nodes: [bloodapps.sync.TopicNode { topic: bloodapps.sync.TopicName { name: "blood" } }] }
+    }
+}
+
+test "search ignores case, needs every word, and sorts by stars" {
+    let c = sample()
+    let all = c.search(bloodapps.Query {})
+    assert all.total == 3 && all.items[0].repo == "bob/Grep" && all.items[2].repo == "ada/engine"
+    assert c.search(bloodapps.Query { text: "GREP  fast" }).total == 1
+    assert c.search(bloodapps.Query { text: "grep missing" }).total == 0
+}
+
+test "category and name order combine" {
+    let r = sample().search(bloodapps.Query { category: "terminal-tools", order: .Name })
+    assert r.total == 2 && r.items[0].repo == "cy/abacus"
+}
+
+test "paging never leaves the results" {
+    let listings: Vec<bloodapps.Listing> = []
+    for i in 0..bloodapps.PAGE_SIZE + 1 { listings.push(listing("o/p$i", i, "ai")) }
+    let c = bloodapps.Catalog { synced: "", listings }
+    assert c.search(bloodapps.Query { page: 0 }).page == 1
+    let last = c.search(bloodapps.Query { page: std.u64.MAX })
+    assert last.page == 2 && last.pages == 2 && last.items.len() == 1
+}
+
+test "a query string falls back to defaults" {
+    let q = bloodapps.Query.parse("q=mac+app&category=nope&sort=wat&page=x")
+    assert q.text == "mac app" && q.category == "" && q.order == .Stars && q.page == 1
+}
+
+test "addresses are readable and keep every choice" {
+    assert bloodapps.views.url_for("", "", .Stars, 1) == "/"
+    assert bloodapps.views.url_for("", "", .Stars, 2) == "/page/2"
+    assert bloodapps.views.url_for("a&b", "ai-agents", .Name, 3) == "/category/ai-agents/page/3?q=a%26b&sort=name"
+}
+
+test "pages answer, escape GitHub text and miss with 404" {
+    provide { bloodapps.Site.App(site()) } {
+        let home = http.call(.Get, "/")
+        assert home.status == 200
+        assert body_of(home).contains("A &lt;b&gt;fast&lt;/b&gt; tool")
+        assert !body_of(home).contains("<b>fast")
+        assert http.call(.Get, "/projects/ADA/engine").status == 200
+        assert http.call(.Get, "/projects/ada/nothing").status == 404
+        assert http.call(.Get, "/nowhere").status == 404
+        assert http.call(.Post, "/").status == 405
+    }
+}
+
+test "every page number has one address" {
+    provide { bloodapps.Site.App(site()) } {
+        let first = http.call(.Get, "/category/terminal-tools/page/1?sort=name")
+        assert first.status == 301
+        assert first.header("Location") == .Some("/category/terminal-tools?sort=name")
+        for bad in ["/page/0", "/page/2", "/page/x", "/category/nope", "/category/terminal-tools/page/9"] {
+            assert http.call(.Get, bad).status == 404
+        }
+    }
+}
+
+test "every page fills in its link preview" {
+    provide { bloodapps.Site.App(site()) } {
+        for path in ["/", "/category/terminal-tools", "/projects/ada/engine", "/about", "/nowhere"] {
+            let text = body_of(http.call(.Get, path))
+            for name in ["type", "site_name", "title", "description", "url", "image", "image:alt"] {
+                assert text.contains("<meta property=\"og:$name\" content=\"")
+                assert !text.contains("<meta property=\"og:$name\" content=\"\"")
+            }
+            assert text.contains("content=\"https://blood.example/og.png\"")
+        }
+        let project = body_of(http.call(.Get, "/projects/ADA/engine"))
+        assert project.contains("og:url\" content=\"https://blood.example/projects/ada/engine\"")
+        assert http.call(.Get, "/og.png").content_type == "image/png"
+    }
+}
+
+test "the API returns the matching listings" {
+    provide { bloodapps.Site.App(site()) } {
+        let page = std.json.decode<bloodapps.ApiPage>(body_of(http.call(.Get, "/api/listings?category=terminal-tools")))?
+        assert page.total == 2 && page.listings[0].repo == "bob/Grep"
+    }
+}
+
+test "sync keeps projects with Blood source and a description" {
+    let picks: Map<str, str> = Map.new()
+    let good = bloodapps.sync.to_listing(repo(9, .Some("A 3D game engine"), "ada.dev"), 4, picks)
+    let .Some(l) = good else { fail std.NotFound {} }
+    assert l.category == "games-graphics-media" && l.created == "2026-12-12" && l.homepage == "https://ada.dev"
+    assert bloodapps.sync.to_listing(repo(9, .Some("A 3D game engine"), ""), 0, picks) is .None
+    assert bloodapps.sync.to_listing(repo(9, .None, ""), 4, picks) is .None
+    assert bloodapps.sync.to_listing(repo(9, .Some("An awesome curated list of Blood apps"), ""), 0, picks) is .Some(_)
+}
+
+test "a passing mention of Blood is not enough" {
+    let picks: Map<str, str> = Map.new()
+    let r = repo(9, .Some("A game engine"), "")
+    r.topics.nodes = []
+    assert bloodapps.sync.to_listing(r, 4, picks) is .None
+    assert bloodapps.sync.to_listing(r, 200, picks) is .Some(_)
+    assert bloodapps.sync.to_listing(r, 4, picks, true) is .Some(_)
+}
+
+test "a hand-picked category wins, and skip hides the project" {
+    let picks: Map<str, str> = Map.new()
+    picks.insert("ada/engine", "databases-storage")
+    let .Some(l) = bloodapps.sync.to_listing(repo(9, .Some("A game"), ""), 4, picks) else { fail std.NotFound {} }
+    assert l.category == "databases-storage"
+    picks.insert("ada/engine", "skip")
+    assert bloodapps.sync.to_listing(repo(9, .Some("A game"), ""), 4, picks) is .None
+}
+
+test "homepages are always http or https" {
+    assert bloodapps.sync.clean_homepage("javascript:alert(1)") == ""
+    assert bloodapps.sync.clean_homepage("http://a.dev") == "http://a.dev"
+}

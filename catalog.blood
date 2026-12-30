@@ -1,0 +1,191 @@
+/// The directory itself: listings, categories, search, sorting and paging.
+namespace bloodapps
+
+/// One listed project.
+@derive(std.Json, Eq, Show)
+pub struct Listing {
+    pub repo: str
+    pub summary: str
+    pub category: str
+    pub stars: u64
+    pub license: str
+    pub homepage: str
+    pub topics: Vec<str>
+    pub created: str
+    pub pushed: str
+    pub blood_files: u64
+}
+
+/// Everything in `data/apps.json`: the day it was synced and what it found.
+@derive(std.Json, Eq, Show)
+pub struct Catalog {
+    pub synced: str
+    pub listings: Vec<Listing>
+}
+
+/// A shelf of the directory. `slug` is stored in the data and used in URLs.
+pub struct Category {
+    pub slug: str
+    pub title: str
+    pub blurb: str
+}
+
+/// Every category, in display order.
+pub fn categories() -> Vec<Category> {
+    [
+        Category { slug: "desktop-mobile-apps", title: "Desktop and mobile", blurb: "Native desktop and mobile apps written in Blood, from launchers and file managers to browsers and media players." },
+        Category { slug: "terminal-tools", title: "Terminal", blurb: "Command-line tools and terminal apps written in Blood, including fast replacements for everyday Unix commands." },
+        Category { slug: "ai-agents", title: "AI and agents", blurb: "AI projects written in Blood: coding agents, inference engines, LLM gateways and MCP servers." },
+        Category { slug: "web-networking", title: "Web and networking", blurb: "Web frameworks, servers, proxies and networking tools written in Blood." },
+        Category { slug: "databases-storage", title: "Data and storage", blurb: "Databases, search engines, storage and data tools written in Blood." },
+        Category { slug: "games-graphics-media", title: "Games, graphics and media", blurb: "Game engines, 3D graphics, video, audio and image projects written in Blood." },
+        Category { slug: "developer-tools", title: "Developer tools", blurb: "Developer tools written in Blood: compilers, runtimes, package managers, linters and porting tools." },
+        Category { slug: "libraries", title: "Libraries", blurb: "Libraries, SDKs, bindings and UI components for Blood programs." },
+        Category { slug: "learning-resources", title: "Lists and learning", blurb: "Curated lists, tutorials and example projects for learning the Blood programming language." },
+    ]
+}
+
+/// The category called `slug`, or `None` when there is no such category.
+pub fn find_category(slug: str) -> Option<Category> {
+    for c in categories() {
+        if c.slug == slug { return .Some(c.clone()) }
+    }
+    .None
+}
+
+/// How results are ordered.
+@derive(Copy, Eq, Show)
+pub enum Order {
+    Stars
+    Updated
+    Newest
+    Name
+}
+
+/// Reads a `sort` value from a URL; anything unknown sorts by stars.
+pub fn Order.from_slug(slug: str) -> Order {
+    match slug {
+        "updated" => .Updated
+        "newest" => .Newest
+        "name" => .Name
+        _ => .Stars
+    }
+}
+
+/// The `sort` value that [[Order.from_slug]] reads back.
+pub fn Order.slug(order: Order) -> str {
+    match order {
+        .Stars => "stars"
+        .Updated => "updated"
+        .Newest => "newest"
+        .Name => "name"
+    }
+}
+
+/// What a visitor asked for.
+pub struct Query {
+    pub text: str = ""
+    pub category: str = ""
+    pub order: Order = .Stars
+    pub page: u64 = 1
+}
+
+/// One page of results.
+pub struct Results {
+    pub items: Vec<Listing>
+    pub total: u64
+    pub page: u64
+    pub pages: u64
+}
+
+pub const PAGE_SIZE: u64 = 40
+
+/// The part of `repo` before the slash.
+pub fn Listing.owner(l: Listing) -> str {
+    let at = l.repo.find("/") ?? l.repo.len()
+    l.repo[..at].clone()
+}
+
+/// The part of `repo` after the slash.
+pub fn Listing.name(l: Listing) -> str {
+    let at = l.repo.find("/") ?? return l.repo.clone()
+    l.repo[at + 1..].clone()
+}
+
+/// Whether every word of `words` (already lowercase) appears in the name, summary or topics.
+priv fn matches_words(l: Listing, words: Vec<str>) -> bool {
+    let hay = std.text.lower("${l.repo} ${l.summary} ${std.text.join(l.topics, " ")}")
+    for w in words {
+        if !hay.contains(w) { return false }
+    }
+    true
+}
+
+/// The lowercase words of `text`, without empty ones.
+pub fn search_words(text: str) -> Vec<str> {
+    let words: Vec<str> = []
+    for w in std.text.lower(text).split(" ") {
+        let trimmed = w.trim()
+        if !trimmed.is_empty() { words.push(trimmed) }
+    }
+    words
+}
+
+priv fn compare(a: Listing, b: Listing, order: Order) -> Ordering {
+    let first = match order {
+        .Stars => b.stars.cmp(a.stars)
+        .Updated => std.text.cmp(b.pushed, a.pushed)
+        .Newest => std.text.cmp(b.created, a.created)
+        .Name => std.text.cmp(std.text.lower(a.name()), std.text.lower(b.name()))
+    }
+    if first is .Equal { std.text.cmp(a.repo, b.repo) } else { first }
+}
+
+/// Answers `q`: filter, sort, then cut out the requested page. A page past the end is the last one.
+pub fn Catalog.search(c: Catalog, q: Query) -> Results {
+    let words = search_words(q.text)
+    let found: Vec<Listing> = []
+    for l in c.listings {
+        let in_category = q.category.is_empty() || l.category == q.category
+        if in_category && matches_words(l, words) { found.push(l.clone()) }
+    }
+    found.sort_by { a, b => compare(a, b, q.order) }
+    let total = found.len()
+    let pages = std.num.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE)
+    let page = std.num.clamp(q.page, 1, pages)
+    let from = (page - 1) * PAGE_SIZE
+    let to = std.num.min(total, from + PAGE_SIZE)
+    Results { items: found.slice(from, to), total, page, pages }
+}
+
+/// The listing for `repo`, compared without case as GitHub does.
+pub fn Catalog.lookup(c: Catalog, repo: str) -> Option<Listing> {
+    for l in c.listings {
+        if std.text.eq_ignore_ascii_case(l.repo, repo) { return .Some(l.clone()) }
+    }
+    .None
+}
+
+/// How many listings `slug` holds.
+pub fn Catalog.count_in(c: Catalog, slug: str) -> u64 {
+    let n: u64 = 0
+    for l in c.listings {
+        if l.category == slug { n += 1 }
+    }
+    n
+}
+
+/// Up to `limit` of the most-starred other listings in the same category as `l`.
+pub fn Catalog.related(c: Catalog, l: Listing, limit: u64) -> Vec<Listing> {
+    let out: Vec<Listing> = []
+    for other in c.search(Query { category: l.category.clone() }).items {
+        if out.len() == limit { break }
+        if other.repo != l.repo { out.push(other.clone()) }
+    }
+    out
+}
+
+/// Reads a catalog written by the sync program.
+pub fn load(path: str) -> Catalog needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    std.json.decode<Catalog>(std.sys.Fs.read_text(path)?)?
+}

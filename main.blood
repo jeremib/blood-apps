@@ -1,0 +1,59 @@
+/// Starts the website: `blood run`, then open http://localhost:8080.
+///
+/// `SITE_URL` is the public address used in link previews, such as `https://example.com`.
+/// `PORT` changes the port. `HOST=0.0.0.0` accepts connections from other machines.
+namespace bloodapps
+
+priv fn read_site(base: str) -> Site needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    Site {
+        catalog: load("data/apps.json")?
+        css: std.sys.Fs.read_text("static/style.css")?
+        icon: std.sys.Fs.read_text("static/icon.svg")?
+        share_image: std.sys.Fs.read("static/og.png")?
+        base: base.clone()
+    }
+}
+
+priv fn port() -> u16 needs { std.sys.Env } {
+    let wanted = std.num.parse_u64(std.sys.Env.var("PORT") ?? "") ?? 8080
+    if wanted == 0 || wanted > 65535 { 8080 } else { wanted.to_u16() }
+}
+
+/// `SITE_URL` without a trailing slash, or this machine's own address.
+priv fn site_url(port: u16) -> str needs { std.sys.Env } {
+    let url = (std.sys.Env.var("SITE_URL") ?? "").trim()
+    if url.is_empty() { return "http://localhost:$port" }
+    std.text.strip_suffix(url, "/") ?? url
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            let port = port()
+            let site = read_site(site_url(port))?
+            let addr = if (std.sys.Env.var("HOST") ?? "") == "0.0.0.0" { http.ANY_ADDR } else { http.LOOPBACK }
+            let listener = http.listen_on(addr, port)?
+            defer { std.sys.Net.close(move listener) ?? () }
+            let signals = std.sys.Signals.open([.Int, .Term])?
+            defer signals.close() ?? ()
+            std.sys.Stdio.eprintln("${site.catalog.listings.len()} projects at http://localhost:$port")
+            provide { Site.App(site) } {
+                http.serve_on_signals(listener, signals, http.ServeOptions {}, { _ => .Continue })?
+            }
+            0
+        } catch {
+            std.sys.IoError { path, kind } => {
+                std.sys.Stdio.eprintln("could not start: $path: $kind")
+                1
+            }
+            std.Malformed { .. } | std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("could not start: data/apps.json is damaged; run the sync again")
+                1
+            }
+            conflict => {
+                std.sys.Stdio.eprintln("could not start: $conflict")
+                1
+            }
+        }
+    }
+}

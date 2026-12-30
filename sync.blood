@@ -1,0 +1,247 @@
+/// Rebuilds `data/apps.json` from GitHub: `blood run bloodapps.sync.main`.
+///
+/// Uses the `gh` command, so it needs `gh auth login` once. [[searches]] finds candidates by topic
+/// and by what they say about themselves; `data/include.json` names any that no search finds. A
+/// candidate is listed when it has a description and real `.blood` source. Curated lists carry no
+/// source, so the [[LEARNING]] category is exempt from that last rule.
+namespace bloodapps.sync
+
+pub const MIN_STARS: u64 = 3
+
+/// `.blood` files that prove a project is written in Blood when it doesn't say so itself.
+const ENOUGH_SOURCE: u64 = 20
+
+/// Lists and tutorials, which may hold no `.blood` files.
+pub const LEARNING: str = "learning-resources"
+
+const DATA_PATH: str = "data/apps.json"
+const CATEGORIES_PATH: str = "data/categories.json"
+const INCLUDE_PATH: str = "data/include.json"
+const CALL_TIMEOUT_NS: u64 = 60_000_000_000
+const PARALLEL_CALLS: u64 = 8
+const ATTEMPTS: u64 = 4
+
+const SEARCH: str = r#"query($q:String!,$after:String){search(query:$q,type:REPOSITORY,first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{... on Repository{repo:nameWithOwner summary:description homepage:homepageUrl stars:stargazerCount created:createdAt pushed:pushedAt license:licenseInfo{spdxId} topics:repositoryTopics(first:20){nodes{topic{name}}}}}}}"#
+
+@derive(std.Json)
+pub struct TopicName { pub name: str }
+
+@derive(std.Json)
+pub struct TopicNode { pub topic: TopicName }
+
+@derive(std.Json)
+pub struct Topics { pub nodes: Vec<TopicNode> }
+
+@derive(std.Json)
+pub struct License { pub spdxId: Option<str> }
+
+@derive(std.Json)
+pub struct Repo {
+    pub repo: str
+    pub summary: Option<str>
+    pub homepage: Option<str>
+    pub stars: u64
+    pub created: str
+    pub pushed: str
+    pub license: Option<License>
+    pub topics: Topics
+}
+
+@derive(std.Json)
+pub struct PageInfo { pub hasNextPage: bool, pub endCursor: Option<str> }
+
+@derive(std.Json)
+pub struct Found { pub pageInfo: PageInfo, pub nodes: Vec<Repo> }
+
+@derive(std.Json)
+pub struct Data { pub search: Found }
+
+@derive(std.Json)
+pub struct Reply { pub data: Data }
+
+/// Hand-picked projects for one category in `data/categories.json`; the category `skip` hides them.
+@derive(std.Json)
+pub struct Picks { pub category: str, pub repos: Vec<str> }
+
+priv fn gh(args: Vec<str>) -> std.sys.Command {
+    let cmd = std.sys.command("gh")
+    std.sys.arg(mut cmd, "api")
+    for a in args { std.sys.arg(mut cmd, a) }
+    std.sys.timeout(mut cmd, CALL_TIMEOUT_NS)
+    cmd
+}
+
+/// Runs `gh`, trying again when it fails: GitHub's search often times out.
+priv fn gh_retrying(args: Vec<str>) -> str needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
+    for attempt in 1..ATTEMPTS {
+        let answer: Option<std.sys.Output> = try std.sys.Process.run(gh(args))
+        if answer is .Some(out) { return out.stdout.clone() }
+        std.sys.Stdio.eprintln("GitHub call failed (attempt $attempt of $ATTEMPTS); trying again")
+    }
+    std.sys.Process.run(gh(args))?.stdout
+}
+
+/// The GitHub searches whose results are considered, plus one naming every repository in `include`.
+pub fn searches(include: Vec<str>) -> Vec<str> {
+    let rules = "archived:false fork:false stars:>=$MIN_STARS sort:stars"
+    let since = "pushed:>=2026-12-12"
+    let all: Vec<str> = [
+        "topic:blood-lang $rules",
+        "topic:blood $since $rules",
+        "\"written in blood\" in:description,readme $since $rules",
+        "\"blood language\" in:description,readme $since $rules",
+        "\"blood programming language\" in:description,readme $since $rules",
+        "\"blood-lang.org\" in:readme $since $rules",
+    ]
+    if !include.is_empty() { all.push("fork:true repo:${std.text.join(include, " repo:")}") }
+    all
+}
+
+/// Adds every repository `search` finds to `repos`, across all result pages, once each.
+priv fn find_repos(search: str, mut seen: Set<str>, mut repos: Vec<Repo>) needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let after: Option<str> = .None
+    loop {
+        let args: Vec<str> = ["graphql", "-f", "query=$SEARCH", "-f", "q=$search"]
+        if after is .Some(cursor) {
+            args.push("-f")
+            args.push("after=$cursor")
+        }
+        let reply = std.json.decode<Reply>(gh_retrying(args)?)?
+        for r in reply.data.search.nodes {
+            if seen.insert(r.repo.clone()) { repos.push(r.clone()) }
+        }
+        after = reply.data.search.pageInfo.endCursor.clone()
+        if !reply.data.search.pageInfo.hasNextPage { break }
+    }
+}
+
+/// How many `.blood` files each repository holds, in input order; `None` where GitHub never answered.
+priv fn count_sources(repos: Vec<Repo>) -> Vec<Option<u64>> needs { std.sys.Process } fails { std.sys.IoError } {
+    let counts: Vec<Option<u64>> = Vec.filled(repos.len(), .None)
+    for _ in 0..ATTEMPTS {
+        let asked: Vec<u64> = []
+        let cmds: Vec<std.sys.Command> = []
+        for i in 0..repos.len() {
+            if counts[i] is .Some(_) { continue }
+            asked.push(i)
+            cmds.push(gh([
+                "repos/${repos[i].repo}/git/trees/HEAD?recursive=1",
+                "--jq", r#"[.tree[].path | select(endswith(".blood"))] | length"#,
+            ]))
+        }
+        if asked.is_empty() { break }
+        let answers = std.sys.run_batch(cmds, PARALLEL_CALLS)?
+        for j in 0..asked.len() {
+            counts[asked[j]] = (try std.num.parse_u64(answers[j].stdout.trim())).ok()
+        }
+    }
+    counts
+}
+
+/// A homepage as an `http` or `https` URL: adds a missing scheme and drops any other one.
+pub fn clean_homepage(url: str) -> str {
+    let trimmed = url.trim()
+    if trimmed.is_empty() || trimmed.starts_with("https://") || trimmed.starts_with("http://") { return trimmed }
+    if trimmed.contains(":") || !trimmed.contains(".") { return "" }
+    "https://$trimmed"
+}
+
+/// Whether the name, summary or topics mention Blood.
+priv fn says_blood(r: Repo) -> bool {
+    let text = "${r.repo} ${r.summary.clone() ?? ""}"
+    for n in r.topics.nodes { text.push(" ${n.topic.name}") }
+    std.text.lower(text).contains("blood")
+}
+
+/// Turns a repository into a listing, or `None` when it doesn't qualify.
+pub fn to_listing(r: Repo, blood_files: u64, picks: Map<str, str>, included: bool = false) -> Option<bloodapps.Listing> {
+    let summary = (r.summary.clone() ?? "").trim()
+    if summary.is_empty() { return .None }
+    let topics: Vec<str> = []
+    for n in r.topics.nodes { topics.push(n.topic.name.clone()) }
+    let category = picks.get(r.repo) ?? bloodapps.classify(r.repo, summary, topics)
+    if category == "skip" { return .None }
+    // Searching READMEs also finds projects that only mention Blood in passing.
+    if !included && !says_blood(r) && blood_files < ENOUGH_SOURCE { return .None }
+    if blood_files == 0 && category != LEARNING { return .None }
+    let license = match r.license {
+        .Some(l) => l.spdxId.clone() ?? ""
+        .None => ""
+    }
+    .Some(bloodapps.Listing {
+        repo: r.repo.clone()
+        summary
+        category
+        stars: r.stars
+        license: if license == "NOASSERTION" { "" } else { license }
+        homepage: clean_homepage(r.homepage.clone() ?? "")
+        topics
+        created: r.created[..10].clone()
+        pushed: r.pushed[..10].clone()
+        blood_files
+    })
+}
+
+priv fn read_picks() -> Map<str, str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let picks: Map<str, str> = Map.new()
+    if !std.sys.Fs.exists(CATEGORIES_PATH)? { return picks }
+    for group in std.json.decode<Vec<Picks>>(std.sys.Fs.read_text(CATEGORIES_PATH)?)? {
+        for repo in group.repos { picks.insert(repo.clone(), group.category.clone()) }
+    }
+    picks
+}
+
+priv fn run() needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed, std.json.Bad } {
+    let picks = read_picks()?
+    let include = std.json.decode<Vec<str>>(std.sys.Fs.read_text(INCLUDE_PATH)?)?
+    let repos: Vec<Repo> = []
+    let seen: Set<str> = Set.new()
+    for search in searches(include) {
+        find_repos(search, mut seen, mut repos)?
+        std.sys.Stdio.eprintln("${repos.len()} so far after: $search")
+    }
+    for repo in include {
+        if !seen.contains(repo) { std.sys.Stdio.eprintln("warning: $repo in $INCLUDE_PATH was not found; it may be renamed or private") }
+    }
+    std.sys.Stdio.eprintln("${repos.len()} repositories found; checking each for .blood source")
+    let counts = count_sources(repos)?
+    let listings: Vec<bloodapps.Listing> = []
+    let unanswered: u64 = 0
+    for i in 0..repos.len() {
+        if counts[i] is .None { unanswered += 1 }
+        if to_listing(repos[i], counts[i] ?? 0, picks, include.contains(repos[i].repo)) is .Some(l) { listings.push(l.clone()) }
+    }
+    // A partial sync would silently drop projects, so keep the old file instead.
+    if unanswered * 20 > repos.len() {
+        std.sys.Stdio.eprintln("GitHub didn't answer for $unanswered repositories; $DATA_PATH is unchanged")
+        fail std.Malformed { at: 0 }
+    }
+    let today = std.time.format_rfc3339(std.sys.Clock.wall())[..10].clone()
+    let kept = listings.len()
+    let catalog = bloodapps.Catalog { synced: today, listings }
+    let text = std.json.format_pretty(std.json.encode(catalog))?
+    std.sys.Fs.write_atomic(DATA_PATH, "$text\n")?
+    std.sys.Stdio.eprintln("wrote $kept listings to $DATA_PATH ($unanswered unanswered)")
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            run()?
+            0
+        } catch {
+            std.sys.IoError { path, kind } => {
+                std.sys.Stdio.eprintln("sync failed: $path: $kind")
+                1
+            }
+            std.sys.Nonzero { output } => {
+                std.sys.Stdio.eprintln("sync failed: gh said: ${output.stderr.trim()}")
+                1
+            }
+            std.Malformed { .. } | std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("sync failed: unexpected data")
+                1
+            }
+        }
+    }
+}
