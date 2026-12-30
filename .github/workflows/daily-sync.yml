@@ -1,0 +1,80 @@
+# Finds new Blood projects, commits data/apps.json and deploys the site.
+name: Daily sync
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # every day at 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-sync
+
+env:
+  BLOOD_VERSION: "0.0.28"
+  BLOOD_SHA256: "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b"
+  WRANGLER_VERSION: "4.177.0"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Blood, Clang and lld
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang lld
+          archive="blood-$BLOOD_VERSION-linux-x86_64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/$archive"
+          echo "$BLOOD_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$HOME/.blood/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$HOME/.blood/bin"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Test
+        run: blood check && blood test
+
+      - name: Sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          before=$(jq '.listings | length' data/apps.json)
+          blood run bloodapps.sync.main
+          after=$(jq '.listings | length' data/apps.json)
+          echo "$before listings before, $after after" | tee -a "$GITHUB_STEP_SUMMARY"
+          # GitHub's search sometimes returns partial results. Don't publish those.
+          if [ $((after * 10)) -lt $((before * 9)) ]; then
+            echo "::error::Listings fell by more than 10%, so nothing was published"
+            exit 1
+          fi
+
+      - name: Build
+        run: ./worker/build.sh
+
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git add data/apps.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Sync listings"
+          git push
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN repository secret to deploy"
+            exit 1
+          fi
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy

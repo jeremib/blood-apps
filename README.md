@@ -49,6 +49,12 @@ npx wrangler@4 deploy      # also after each sync
 
 To run it on your own server instead, run `blood build bloodapps.main -o bloodapps` and copy the binary with `data/` and `static/`. Start it from the folder that holds them.
 
+### Daily sync
+
+`.github/workflows/daily-sync.yml` runs every day at 09:17 UTC: it tests, syncs, commits `data/apps.json` and deploys. It stops without publishing if the listings fall by more than 10%. Start it by hand with `gh workflow run daily-sync.yml`.
+
+It needs two repository secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` made from Cloudflare's "Edit Cloudflare Workers" template.
+
 ## Addresses
 
 | Path | Page |
