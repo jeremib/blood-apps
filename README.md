@@ -15,7 +15,7 @@ Set `SITE_URL` to the public address, such as `https://example.com`, so link pre
 blood run bloodapps.sync.main
 ```
 
-This needs the [GitHub CLI](https://cli.github.com), signed in. It searches GitHub for the `blood-lang` and `blood` topics and for projects that say they're written in Blood, keeps those with at least 3 stars, checks each for `.blood` files, and rewrites `data/apps.json`. Restart the server to show the changes.
+This needs the [GitHub CLI](https://cli.github.com), signed in. It searches GitHub for the `blood-lang` and `blood` topics and for projects that say they're written in Blood, keeps those with at least 3 stars, checks each for `.blood` files, and rewrites `data/apps.json`. Restart the server, or deploy again, to show the changes.
 
 To add a project the searches miss, put its `owner/name` in `data/include.json`. It still needs a description and `.blood` files.
 
@@ -31,9 +31,23 @@ New projects get a category guessed from their description. To correct one, or h
 | `catalog.blood` | Search, sorting and paging |
 | `sync.blood` | Reads projects from GitHub |
 | `classify.blood` | Guesses categories |
-| `static/` | Stylesheet and icon |
+| `edge.blood` | WebAssembly exports for Cloudflare |
+| `worker/` | Cloudflare Worker that calls them |
+| `static/` | Stylesheet, icon and share image |
 
-To deploy, run `blood build bloodapps.main -o bloodapps` and copy the binary with `data/` and `static/`. Start it from the folder that holds them.
+## Deploy
+
+The site runs on Cloudflare Workers as a WebAssembly module, with `data/apps.json` bundled in:
+
+```sh
+brew install llvm lld      # once
+npx wrangler@4 login       # once
+npx wrangler@4 deploy      # also after each sync
+```
+
+`npx wrangler@4 dev` runs the same thing locally. To use a custom domain, add it as a route in `wrangler.jsonc` and set `SITE_URL` there.
+
+To run it on your own server instead, run `blood build bloodapps.main -o bloodapps` and copy the binary with `data/` and `static/`. Start it from the folder that holds them.
 
 ## Addresses
 

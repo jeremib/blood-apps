@@ -119,6 +119,14 @@ test "every page fills in its link preview" {
     }
 }
 
+test "the WebAssembly entry answers with the visitor's address" {
+    let s = site()
+    let reply = std.json.decode<bloodapps.edge.Reply>(bloodapps.edge.answer(mut s, "https://a.example", "GET", "/projects/ada/engine"))?
+    assert reply.status == 200 && reply.headers.contains("Content-Security-Policy: ")
+    assert reply.body.contains("https://a.example/projects/ada/engine")
+    assert std.json.decode<bloodapps.edge.Reply>(bloodapps.edge.answer(mut s, "https://a.example", "DELETE", "/"))?.status == 405
+}
+
 test "the API returns the matching listings" {
     provide { bloodapps.Site.App(site()) } {
         let page = std.json.decode<bloodapps.ApiPage>(body_of(http.call(.Get, "/api/listings?category=terminal-tools")))?

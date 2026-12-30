@@ -1,0 +1,73 @@
+/// The website as a WebAssembly module, for hosts that take requests one at a time.
+///
+/// `worker/index.js` calls these exports: open a site once, then for each request ask for a reply,
+/// copy it out and drop it. Handles are opaque; `0` means the call failed. The host serves the
+/// files in `static/` itself.
+namespace bloodapps.edge
+
+/// A response as the host reads it, in JSON. `headers` holds `Name: value` lines.
+@derive(std.Json)
+pub struct Reply {
+    pub status: u16
+    pub content_type: str
+    pub headers: str
+    pub body: str
+}
+
+priv fn open_site(data: [u8]) -> Option<bloodapps.Site> {
+    try {
+        let catalog = std.json.decode<bloodapps.Catalog>(std.text.from_utf8_slice(data)?)?
+        .Some(bloodapps.Site { catalog, css: "", icon: "", share_image: [], base: "" })
+    } catch {
+        std.Malformed { .. } | std.json.Bad { .. } => .None
+    }
+}
+
+/// Answers one request as JSON text. `base` is the address the visitor used, such as `https://example.com`.
+pub fn answer(mut site: bloodapps.Site, base: str, method: str, target: str) -> str {
+    if site.base != base { site.base = base.clone() }
+    let verb: http.Method = match method {
+        "GET" => .Get
+        "HEAD" => .Head
+        _ => .Post
+    }
+    let r = provide { bloodapps.Site.App(site) } { http.call(verb, target) }
+    let body = match r.body {
+        .Text(t) => t.clone()
+        _ => ""
+    }
+    std.json.encode(Reply { status: r.status, content_type: r.content_type.clone(), headers: r.headers.clone(), body })
+}
+
+/// Reads the contents of `data/apps.json` and returns a site handle.
+@export("site_open")
+pub fn site_open(data: [u8]) -> u64 {
+    let .Some(site) = open_site(data) else { return 0 }
+    std.hot.try_box_new(move site).ok() ?? 0
+}
+
+/// Answers a request and returns a reply handle.
+@export("site_answer")
+pub fn site_answer(site: u64, base: [u8], method: [u8], target: [u8]) -> u64 {
+    let address = std.text.from_utf8_lossy(base)
+    let verb = std.text.from_utf8_lossy(method)
+    let path = std.text.from_utf8_lossy(target)
+    let reply = std.hot.try_with_box_mut<bloodapps.Site, str>(site) { mut s => answer(mut s, address, verb, path) }
+    let .Some(text) = reply else { return 0 }
+    std.hot.try_box_new(std.bytes.of_str(text)).ok() ?? 0
+}
+
+/// How many bytes a reply holds.
+@export("reply_len")
+pub fn reply_len(reply: u64) -> u32 {
+    std.hot.try_with_box<Vec<u8>, u32>(reply) { r => r.len().to_u32() } ?? 0
+}
+
+/// Copies a reply into `out` and frees it. Returns how many bytes were copied.
+@export("reply_take")
+pub fn reply_take(reply: u64, mut out: [u8]) -> u32 {
+    let .Some(bytes) = std.hot.try_box_into_inner<Vec<u8>>(reply) else { return 0 }
+    let n = std.num.min(bytes.len(), out.len())
+    for i in 0..n { out[i] = bytes[i] }
+    n.to_u32()
+}

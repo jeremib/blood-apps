@@ -7,3 +7,7 @@
 *.o
 *.obj
 /bloodapps
+/worker/bloodapps.wasm
+.wrangler/
+node_modules/
+.dev.vars

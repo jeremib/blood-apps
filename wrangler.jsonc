@@ -1,0 +1,10 @@
+{
+  "name": "blood-apps",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./static" },
+  "observability": { "enabled": true },
+  "build": { "command": "./worker/build.sh" }
+  // Set "vars": { "SITE_URL": "https://example.com" } to fix the address used in link previews.
+}
