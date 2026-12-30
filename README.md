@@ -51,7 +51,7 @@ To run it on your own server instead, run `blood build bloodapps.main -o bloodap
 
 ### Daily sync
 
-`.github/workflows/daily-sync.yml` runs every day at 09:17 UTC: it tests, syncs, commits `data/apps.json` and deploys. It stops without publishing if the listings fall by more than 10%. Start it by hand with `gh workflow run daily-sync.yml`.
+`.github/workflows/daily-sync.yml` runs every day at 09:17 UTC: it tests, syncs, commits `data/apps.json` and deploys. It stops without publishing if the listings fall by more than 10%. Start it by hand with `gh workflow run daily-sync.yml`. It commits to `main`, so run `git pull` before you make changes.
 
 It needs two repository secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` made from Cloudflare's "Edit Cloudflare Workers" template.
 
