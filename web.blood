@@ -31,6 +31,14 @@ const HOME_PAGE: u32 = 6
 const CATEGORY: u32 = 7
 const CATEGORY_PAGE: u32 = 8
 const SHARE_IMAGE: u32 = 9
+const NEW: u32 = 10
+const TRENDING: u32 = 11
+const SUBMIT: u32 = 12
+const FEED: u32 = 13
+const SITEMAP: u32 = 14
+const ROBOTS: u32 = 15
+const BADGE: u32 = 16
+const PROJECT_BADGE: u32 = 17
 
 const POLICY: str = "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
@@ -88,6 +96,21 @@ priv fn respond(site: Site, req: http.Request) -> http.Response {
                 .None => missing(site)
             }
         }
+        NEW => page(200, views.newest(site.catalog, site.base))
+        TRENDING => page(200, views.trending(site.catalog, site.base))
+        SUBMIT => page(200, views.submit(site.catalog.synced, site.base))
+        FEED => asset(feeds.rss(site.catalog, site.base), "application/rss+xml; charset=utf-8")
+        SITEMAP => asset(feeds.sitemap(site.catalog, site.base), "application/xml; charset=utf-8")
+        ROBOTS => asset(feeds.robots(site.base), "text/plain; charset=utf-8")
+        BADGE => asset(feeds.BADGE, "image/svg+xml")
+        PROJECT_BADGE => {
+            let file = req.param(1) ?? ""
+            let name = std.text.strip_suffix(file, ".svg") ?? ""
+            match site.catalog.lookup("${req.param(0) ?? ""}/$name") {
+                .Some(_) => asset(feeds.BADGE, "image/svg+xml")
+                .None => http.Response.text(404, "This project isn't listed on Blood apps.\n")
+            }
+        }
         ABOUT => page(200, views.about(site.catalog.synced, site.base))
         API => {
             let r = site.catalog.search(Query.parse(raw))
@@ -112,6 +135,14 @@ pub layer Site.App(site: Site): http.App {
         b.add(.Get, "/category/{category}/page/{page}", CATEGORY_PAGE)?
         b.add(.Get, "/projects/{owner}/{name}", PROJECT)?
         b.add(.Get, "/og.png", SHARE_IMAGE)?
+        b.add(.Get, "/new", NEW)?
+        b.add(.Get, "/trending", TRENDING)?
+        b.add(.Get, "/submit", SUBMIT)?
+        b.add(.Get, "/feed.xml", FEED)?
+        b.add(.Get, "/sitemap.xml", SITEMAP)?
+        b.add(.Get, "/robots.txt", ROBOTS)?
+        b.add(.Get, "/badge.svg", BADGE)?
+        b.add(.Get, "/badges/{owner}/{file}", PROJECT_BADGE)?
         b.add(.Get, "/about", ABOUT)?
         b.add(.Get, "/api/listings", API)?
         b.add(.Get, "/style.css", CSS)?

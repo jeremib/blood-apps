@@ -1,4 +1,4 @@
-/// Rebuilds `data/apps.json` from GitHub: `blood run bloodapps.sync.main`.
+/// Rebuilds `data/apps.json` and `data/history.json` from GitHub: `blood run bloodapps.sync.main`.
 ///
 /// Uses the `gh` command, so it needs `gh auth login` once. [[searches]] finds candidates by topic
 /// and by what they say about themselves; `data/include.json` names any that no search finds. A
@@ -20,6 +20,9 @@ const INCLUDE_PATH: str = "data/include.json"
 const CALL_TIMEOUT_NS: u64 = 60_000_000_000
 const PARALLEL_CALLS: u64 = 8
 const ATTEMPTS: u64 = 4
+
+/// GitHub limits how long a search can be, so included repositories are asked for in groups.
+const NAMED_PER_SEARCH: u64 = 10
 
 const SEARCH: str = r#"query($q:String!,$after:String){search(query:$q,type:REPOSITORY,first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{... on Repository{repo:nameWithOwner summary:description homepage:homepageUrl stars:stargazerCount created:createdAt pushed:pushedAt license:licenseInfo{spdxId} topics:repositoryTopics(first:20){nodes{topic{name}}}}}}}"#
 
@@ -81,7 +84,7 @@ priv fn gh_retrying(args: Vec<str>) -> str needs { std.sys.Process, std.sys.Stdi
     std.sys.Process.run(gh(args))?.stdout
 }
 
-/// The GitHub searches whose results are considered, plus one naming every repository in `include`.
+/// The GitHub searches whose results are considered, plus ones naming the repositories in `include`.
 pub fn searches(include: Vec<str>) -> Vec<str> {
     let rules = "archived:false fork:false stars:>=$MIN_STARS sort:stars"
     let since = "pushed:>=2026-12-12"
@@ -93,7 +96,12 @@ pub fn searches(include: Vec<str>) -> Vec<str> {
         "\"blood programming language\" in:description,readme $since $rules",
         "\"blood-lang.org\" in:readme $since $rules",
     ]
-    if !include.is_empty() { all.push("fork:true repo:${std.text.join(include, " repo:")}") }
+    let from: u64 = 0
+    while from < include.len() {
+        let to = std.num.min(include.len(), from + NAMED_PER_SEARCH)
+        all.push("fork:true repo:${std.text.join(include.slice(from, to), " repo:")}")
+        from = to
+    }
     all
 }
 
@@ -179,6 +187,8 @@ pub fn to_listing(r: Repo, blood_files: u64, picks: Map<str, str>, included: boo
         created: r.created[..10].clone()
         pushed: r.pushed[..10].clone()
         blood_files
+        added: ""
+        gained: 0
     })
 }
 
@@ -217,10 +227,14 @@ priv fn run() needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio 
         fail std.Malformed { at: 0 }
     }
     let today = std.time.format_rfc3339(std.sys.Clock.wall())[..10].clone()
+    let past = bloodapps.history.read()?
+    let week_ago = bloodapps.history.week_before(today)?
+    for l in mut listings { bloodapps.history.note(mut past, mut l, today, week_ago) }
     let kept = listings.len()
     let catalog = bloodapps.Catalog { synced: today, listings }
     let text = std.json.format_pretty(std.json.encode(catalog))?
     std.sys.Fs.write_atomic(DATA_PATH, "$text\n")?
+    bloodapps.history.write(past)?
     std.sys.Stdio.eprintln("wrote $kept listings to $DATA_PATH ($unanswered unanswered)")
 }
 

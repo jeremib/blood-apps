@@ -100,3 +100,13 @@ footer a { color: #fff; margin-right: 18px; }
   .rows .stars::after { content: " stars"; font-weight: 400; }
   .drop { right: -150px; opacity: .55; }
 }
+
+.menu { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.site { flex-wrap: wrap; justify-content: space-between; }
+.bar { flex-wrap: wrap; gap: 0 24px; }
+.intro { padding: 44px 0 30px; }
+.intro h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -.02em; margin-bottom: 12px; }
+.badge img, .prose img { vertical-align: -4px; }
+.badge pre { max-width: 100%; margin: 14px 0 0; padding: 14px 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.prose .go .main { background: var(--field); color: #fff; }
+.prose .go .main:hover { background: var(--deep); }

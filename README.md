@@ -15,9 +15,15 @@ Set `SITE_URL` to the public address, such as `https://example.com`, so link pre
 blood run bloodapps.sync.main
 ```
 
-This needs the [GitHub CLI](https://cli.github.com), signed in. It searches GitHub for the `blood-lang` and `blood` topics and for projects that say they're written in Blood, keeps those with at least 3 stars, checks each for `.blood` files, and rewrites `data/apps.json`. Restart the server, or deploy again, to show the changes.
+This needs the [GitHub CLI](https://cli.github.com), signed in. It searches GitHub for the `blood-lang` and `blood` topics and for projects that say they're written in Blood, keeps those with at least 3 stars, checks each for `.blood` files, and rewrites `data/apps.json`. It also updates `data/history.json`, which records when each project was first listed and its stars over the last week, for the New and Trending pages. Restart the server, or deploy again, to show the changes.
 
 To add a project the searches miss, put its `owner/name` in `data/include.json`. It still needs a description and `.blood` files.
+
+### Submissions
+
+The Submit page opens a GitHub issue form. To accept a submission, check the project and add the `approved` label to its issue. A workflow then adds it to `data/include.json`, starts a sync and closes the issue. If something is wrong, it says so on the issue and removes the label.
+
+### Categories
 
 New projects get a category guessed from their description. To correct one, or hide it with `skip`, edit `data/categories.json` and sync again.
 
@@ -29,6 +35,8 @@ New projects get a category guessed from their description. To correct one, or h
 | `web.blood` | Routes and responses |
 | `views.blood` | HTML pages |
 | `catalog.blood` | Search, sorting and paging |
+| `history.blood` | Remembers when projects were listed and their recent stars |
+| `feeds.blood` | RSS, sitemap, `robots.txt` and the README badge |
 | `sync.blood` | Reads projects from GitHub |
 | `classify.blood` | Guesses categories |
 | `edge.blood` | WebAssembly exports for Cloudflare |
@@ -51,7 +59,7 @@ To run it on your own server instead, run `blood build bloodapps.main -o bloodap
 
 ### Daily sync
 
-`.github/workflows/daily-sync.yml` runs every day at 09:17 UTC: it tests, syncs, commits `data/apps.json` and deploys. It stops without publishing if the listings fall by more than 10%. Start it by hand with `gh workflow run daily-sync.yml`. It commits to `main`, so run `git pull` before you make changes.
+`.github/workflows/daily-sync.yml` runs every day at 09:17 UTC: it tests, syncs, commits the data and deploys. It stops without publishing if the listings fall by more than 10%. Start it by hand with `gh workflow run daily-sync.yml`. It commits to `main`, so run `git pull` before you make changes.
 
 It needs two repository secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` made from Cloudflare's "Edit Cloudflare Workers" template.
 
@@ -62,7 +70,12 @@ It needs two repository secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TO
 | `/`, `/page/2` | Every project |
 | `/category/ai-agents`, `/category/ai-agents/page/2` | One category |
 | `/projects/owner/name` | One project |
-| `/about` | How to get listed |
+| `/new`, `/trending` | Latest projects, and most stars gained this week |
+| `/submit` | How to get listed |
+| `/about` | What a listing means |
+| `/badges/owner/name.svg` | README badge for a listed project |
+| `/feed.xml` | RSS feed of new projects |
+| `/sitemap.xml`, `/robots.txt` | For search engines |
 | `/api/listings` | JSON; takes `q`, `category`, `sort` and `page` |
 
 Search and sorting stay in the query string: `/category/ai-agents?q=mcp&sort=newest`.

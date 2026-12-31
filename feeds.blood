@@ -1,0 +1,86 @@
+/// The files machines read: the RSS feed, the sitemap, `robots.txt` and the README badge.
+namespace bloodapps.feeds
+
+/// How many projects the RSS feed holds.
+const FEED_SIZE: u64 = 50
+
+/// `text` for use inside an XML element. XML allows no control characters, even escaped.
+pub fn xml_text(text: str) -> str {
+    let clean = ""
+    for part in html.escape_text(text).split("\n") {
+        if !clean.is_empty() { clean.push(" ") }
+        clean.push(part)
+    }
+    let out = std.bytes.Bytes.new()
+    for i in 0..clean.len() {
+        let b = clean.byte(i)
+        if b >= 32 { out.push_byte(b) }
+    }
+    out.to_str() ?? ""
+}
+
+/// A `YYYY-MM-DD` day in the format RSS wants, or an empty string when it isn't a day.
+priv fn feed_date(day: str) -> str {
+    let at: Option<std.time.Timestamp> = try std.time.parse_rfc3339("${day}T00:00:00Z")
+    if at is .Some(t) { http.format_date(t) } else { "" }
+}
+
+/// Newly listed projects as RSS 2.0.
+pub fn rss(c: bloodapps.Catalog, base: str) -> str {
+    let root = xml_text(base)
+    let out = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+        <channel>
+        <title>New on Blood apps</title>
+        <link>$root/new</link>
+        <description>Open-source projects written in Blood, as they join the directory.</description>
+        <language>en</language>
+        <lastBuildDate>${feed_date(c.synced)}</lastBuildDate>
+        <atom:link href="$root/feed.xml" rel="self" type="application/rss+xml"/>
+
+        """
+    for l in c.newest(FEED_SIZE) {
+        let address = "$root${xml_text(bloodapps.views.project_path(l.repo))}"
+        out.push("""
+            <item>
+            <title>${xml_text(l.name())} by ${xml_text(l.owner())}</title>
+            <link>$address</link>
+            <guid>$address</guid>
+            <pubDate>${feed_date(l.added)}</pubDate>
+            <category>${xml_text(bloodapps.views.shelf_title(l.category))}</category>
+            <description>${xml_text(l.summary)}</description>
+            </item>
+
+            """)
+    }
+    out.push("</channel>\n</rss>\n")
+    out
+}
+
+/// Every page worth finding in a search engine.
+pub fn sitemap(c: bloodapps.Catalog, base: str) -> str {
+    let root = xml_text(base)
+    let out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+    let paths: Vec<str> = ["/", "/new", "/trending"]
+    for shelf in bloodapps.categories() { paths.push(bloodapps.views.list_path(shelf.slug, 1)) }
+    for p in paths { out.push("<url><loc>$root$p</loc><lastmod>${c.synced}</lastmod></url>\n") }
+    for p in ["/submit", "/about"] { out.push("<url><loc>$root$p</loc></url>\n") }
+    for l in c.listings {
+        out.push("<url><loc>$root${xml_text(bloodapps.views.project_path(l.repo))}</loc><lastmod>${xml_text(l.pushed)}</lastmod></url>\n")
+    }
+    out.push("</urlset>\n")
+    out
+}
+
+pub fn robots(base: str) -> str {
+    "User-agent: *\nAllow: /\n\nSitemap: $base/sitemap.xml\n"
+}
+
+/// The badge a listed project can show in its README. `textLength` keeps the fit in any font.
+pub const BADGE: str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="142" height="20" role="img" aria-label="Listed on Blood apps"><title>Listed on Blood apps</title><clipPath id="r"><rect width="142" height="20" rx="3"/></clipPath><g clip-path="url(#r)"><path fill="#3b0a12" d="M0 0h72v20H0z"/><path fill="#b8001f" d="M72 0h70v20H72z"/></g><path fill="#ff5a63" d="M11 3.5c1.3 2.9 4.2 5 4.2 7.8a4.2 4.2 0 0 1-8.4 0c0-2.8 2.9-4.9 4.2-7.8z"/><g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="20" y="14" textLength="46" lengthAdjust="spacingAndGlyphs">Listed on</text><text x="78" y="14" textLength="58" lengthAdjust="spacingAndGlyphs">Blood apps</text></g></svg>"##
+
+/// Markdown that shows the badge and links it to the project's page.
+pub fn badge_markdown(repo: str, base: str) -> str {
+    "[![Listed on Blood apps]($base/badges/$repo.svg)]($base${bloodapps.views.project_path(repo)})"
+}

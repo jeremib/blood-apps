@@ -12,6 +12,8 @@ fn listing(repo: str, stars: u64, category: str) -> bloodapps.Listing {
         created: "2026-12-12"
         pushed: "2026-12-30"
         blood_files: 3
+        added: "2026-12-30"
+        gained: 0
     }
 }
 
@@ -105,7 +107,7 @@ test "every page number has one address" {
 
 test "every page fills in its link preview" {
     provide { bloodapps.Site.App(site()) } {
-        for path in ["/", "/category/terminal-tools", "/projects/ada/engine", "/about", "/nowhere"] {
+        for path in ["/", "/category/terminal-tools", "/projects/ada/engine", "/about", "/new", "/trending", "/submit", "/nowhere"] {
             let text = body_of(http.call(.Get, path))
             for name in ["type", "site_name", "title", "description", "url", "image", "image:alt"] {
                 assert text.contains("<meta property=\"og:$name\" content=\"")
@@ -165,4 +167,68 @@ test "a hand-picked category wins, and skip hides the project" {
 test "homepages are always http or https" {
     assert bloodapps.sync.clean_homepage("javascript:alert(1)") == ""
     assert bloodapps.sync.clean_homepage("http://a.dev") == "http://a.dev"
+}
+
+test "history dates arrivals once and counts a week of stars" {
+    let past: Map<str, bloodapps.history.Past> = Map.new()
+    let old = listing("ada/engine", 10, "libraries")
+    old.created = "2026-11-01"
+    bloodapps.history.note(mut past, mut old, "2027-01-01", "2026-12-25")
+    assert old.added == "2027-01-01" && old.gained == 0
+    old.stars = 25
+    bloodapps.history.note(mut past, mut old, "2027-01-05", "2026-12-29")
+    assert old.added == "2027-01-01" && old.gained == 15
+    old.stars = 26
+    bloodapps.history.note(mut past, mut old, "2027-01-10", "2027-01-03")
+    assert old.gained == 1 && past.get("ada/engine")?.marks.len() == 2
+    old.stars = 20
+    bloodapps.history.note(mut past, mut old, "2027-01-10", "2027-01-03")
+    assert old.gained == 0 && past.get("ada/engine")?.marks.len() == 2
+}
+
+test "a project created this week gained all its stars this week" {
+    let past: Map<str, bloodapps.history.Past> = Map.new()
+    let l = listing("ada/engine", 30, "libraries")
+    bloodapps.history.note(mut past, mut l, "2026-12-15", bloodapps.history.week_before("2026-12-15")?)
+    assert l.gained == 30
+}
+
+test "new skips the opening day, and trending ranks by stars gained" {
+    let c = sample()
+    c.listings[0].added = "2027-01-02"
+    c.listings[1].added = "2027-01-03"
+    c.listings[0].gained = 4
+    c.listings[2].gained = 7
+    let fresh = c.newest(10)
+    assert fresh.len() == 2 && fresh[0].repo == "bob/Grep"
+    let hot = c.trending(10)
+    assert hot.len() == 2 && hot[0].repo == "cy/abacus" && c.trending(1).len() == 1
+}
+
+test "the feed and sitemap carry escaped, absolute entries" {
+    let c = sample()
+    c.listings[0].added = "2027-01-02"
+    c.listings[0].summary = "Fast & <small>\u{1}"
+    let feed = bloodapps.feeds.rss(c, "https://blood.example")
+    assert feed.starts_with("<?xml ")
+    assert feed.contains("<link>https://blood.example/projects/ada/engine</link>")
+    assert feed.contains("<pubDate>Sat, 02 Jan 2027 00:00:00 GMT</pubDate>")
+    assert feed.contains("<description>Fast &amp; &lt;small&gt;</description>") && !feed.contains("bob/Grep")
+    assert bloodapps.feeds.sitemap(c, "https://blood.example").contains("<loc>https://blood.example/projects/bob/Grep</loc>")
+}
+
+test "badges exist only for listed projects" {
+    provide { bloodapps.Site.App(site()) } {
+        assert http.call(.Get, "/badges/ada/engine.svg").content_type == "image/svg+xml"
+        assert http.call(.Get, "/badges/ada/nothing.svg").status == 404
+        assert http.call(.Get, "/badges/ada/engine").status == 404
+        assert body_of(http.call(.Get, "/projects/ada/engine")).contains("[![Listed on Blood apps](https://blood.example/badges/ada/engine.svg)](https://blood.example/projects/ada/engine)")
+        assert body_of(http.call(.Get, "/robots.txt")).contains("Sitemap: https://blood.example/sitemap.xml")
+    }
+}
+
+test "included projects are searched for in groups" {
+    let many: Vec<str> = []
+    for i in 0..21 { many.push("o/p$i") }
+    assert bloodapps.sync.searches(many).len() == bloodapps.sync.searches([]).len() + 3
 }

@@ -1,4 +1,4 @@
-# Finds new Blood projects, commits data/apps.json and deploys the site.
+# Finds new Blood projects, commits the data and deploys the site.
 # Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; see README.md.
 name: Daily sync
 
@@ -62,11 +62,12 @@ jobs:
       - name: Commit
         run: |
           set -euo pipefail
-          git add data/apps.json
+          git add data/apps.json data/history.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "Sync listings"
+          git pull -q --rebase
           git push
 
       - name: Deploy

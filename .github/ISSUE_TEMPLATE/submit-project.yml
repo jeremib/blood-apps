@@ -1,0 +1,25 @@
+name: Submit a project
+description: Add an open-source project written in Blood to the directory.
+title: "Submit: "
+labels: ["submission"]
+body:
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      description: The project's address on GitHub.
+      placeholder: https://github.com/owner/name
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything we should know?
+      description: Optional. For example, which category fits best.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checklist
+      options:
+        - label: The repository is public, has a description and contains .blood source files.
+          required: true

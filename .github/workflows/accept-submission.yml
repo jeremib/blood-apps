@@ -1,0 +1,65 @@
+# Adds a submitted project once a maintainer puts the "approved" label on its issue.
+# Only people with triage access can add labels. The issue text is untrusted, so it is only ever
+# read from an environment variable and must match a strict pattern.
+name: Accept submission
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  actions: write
+  contents: write
+  issues: write
+
+jobs:
+  accept:
+    if: github.event.label.name == 'approved' && contains(github.event.issue.labels.*.name, 'submission')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Add the project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.issue.body }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          refuse() {
+            gh issue comment "$ISSUE" --body "$1"
+            gh issue edit "$ISSUE" --remove-label approved
+            echo "::error::$1"
+            exit 1
+          }
+
+          answer=$(printf '%s\n' "$BODY" | tr -d '\r' | awk '/^### /{on=($0=="### Repository");next} on&&NF{print;exit}')
+          answer=$(printf '%s' "$answer" | sed -E 's#^[[:space:]]*(https?://)?(www\.)?(github\.com/)?##; s#[[:space:]]*$##; s#[?\#].*$##; s#/+$##; s#\.git$##')
+          [[ "$answer" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$ ]] || refuse "The Repository answer isn't a GitHub address like https://github.com/owner/name. Edit the issue, then add the approved label again."
+
+          info=$(gh api "repos/$answer" --jq '{repo: .full_name, private, description}') || refuse "GitHub has no public repository called $answer."
+          repo=$(jq -r .repo <<<"$info")
+          [ "$(jq -r .private <<<"$info")" = false ] || refuse "$repo is private."
+          [ -n "$(jq -r '.description // ""' <<<"$info")" ] || refuse "$repo needs a description on GitHub before it can be listed."
+          files=$(gh api "repos/$repo/git/trees/HEAD?recursive=1" --jq '[.tree[].path | select(endswith(".blood"))] | length') || files=0
+          [ "$files" -gt 0 ] || refuse "$repo has no .blood source files."
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            if jq -e --arg r "$repo" 'any(.[]; ascii_downcase == ($r | ascii_downcase))' data/include.json >/dev/null; then
+              gh issue close "$ISSUE" --comment "$repo is already on the list of included projects."
+              exit 0
+            fi
+            jq --arg r "$repo" '. + [$r]' data/include.json > "$RUNNER_TEMP/include.json"
+            cp "$RUNNER_TEMP/include.json" data/include.json
+            git add data/include.json
+            git commit -q -m "Include $repo" -m "Submitted in #$ISSUE"
+            if git push -q; then break; fi
+            [ "$attempt" -lt 5 ] || refuse "Couldn't save $repo. Add the approved label again to retry."
+            git fetch -q origin main
+            git reset -q --hard origin/main
+          done
+
+          gh workflow run daily-sync.yml
+          gh issue close "$ISSUE" --comment "Thanks! $repo is accepted and will appear in the directory after the next sync."

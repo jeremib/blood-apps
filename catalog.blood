@@ -14,6 +14,10 @@ pub struct Listing {
     pub created: str
     pub pushed: str
     pub blood_files: u64
+    /// The day it first appeared in the directory.
+    pub added: str
+    /// Stars gained in the last seven days.
+    pub gained: u64
 }
 
 /// Everything in `data/apps.json`: the day it was synced and what it found.
@@ -100,6 +104,9 @@ pub struct Results {
 
 pub const PAGE_SIZE: u64 = 40
 
+/// The day the directory opened. Projects listed that day were already known, so they aren't news.
+pub const OPENED: str = "2026-12-30"
+
 /// The part of `repo` before the slash.
 pub fn Listing.owner(l: Listing) -> str {
     let at = l.repo.find("/") ?? l.repo.len()
@@ -183,6 +190,32 @@ pub fn Catalog.related(c: Catalog, l: Listing, limit: u64) -> Vec<Listing> {
         if other.repo != l.repo { out.push(other.clone()) }
     }
     out
+}
+
+/// Up to `limit` projects that joined since the directory opened, latest first.
+pub fn Catalog.newest(c: Catalog, limit: u64) -> Vec<Listing> {
+    let found: Vec<Listing> = []
+    for l in c.listings {
+        if std.text.cmp(l.added, OPENED) is .Greater { found.push(l.clone()) }
+    }
+    found.sort_by { a, b =>
+        let first = std.text.cmp(b.added, a.added)
+        if first is .Equal { compare(a, b, .Stars) } else { first }
+    }
+    found.slice(0, std.num.min(limit, found.len()))
+}
+
+/// Up to `limit` projects that gained stars this week, most gained first.
+pub fn Catalog.trending(c: Catalog, limit: u64) -> Vec<Listing> {
+    let found: Vec<Listing> = []
+    for l in c.listings {
+        if l.gained > 0 { found.push(l.clone()) }
+    }
+    found.sort_by { a, b =>
+        let first = b.gained.cmp(a.gained)
+        if first is .Equal { compare(a, b, .Stars) } else { first }
+    }
+    found.slice(0, std.num.min(limit, found.len()))
 }
 
 /// Reads a catalog written by the sync program.

@@ -1,6 +1,12 @@
 /// HTML for every page. All text from GitHub goes through `html"..."`, which escapes it.
 namespace bloodapps.views
 
+/// The form that adds a project; its answers are handled by `.github/workflows/accept-submission.yml`.
+pub const SUBMIT_URL: str = "https://github.com/jeremib/blood-apps/issues/new?template=submit-project.yml"
+
+/// How many projects the New and Trending pages show.
+const ROLL_SIZE: u64 = 100
+
 const REPO_TOPIC_URL: str = "https://github.com/topics/blood-lang"
 
 /// The directory's path for a category and page: `/`, `/page/2`, `/category/ai-agents/page/2`.
@@ -34,7 +40,8 @@ pub struct Meta {
     pub description: str
 }
 
-priv fn shelf_title(slug: str) -> str {
+/// A category's title, or an empty string when there is no such category.
+pub fn shelf_title(slug: str) -> str {
     match bloodapps.find_category(slug) {
         .Some(c) => c.title.clone()
         .None => ""
@@ -72,6 +79,7 @@ priv fn layout(m: Meta, move body: html.Html) -> html.Html {
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/style.css">
+    <link rel="alternate" type="application/rss+xml" title="New on Blood apps" href="/feed.xml">
     </head>
     <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -85,14 +93,20 @@ priv fn footer(synced: str) -> html.Html {
     html"""
     <footer class="band">
     <p>Listings and descriptions come from GitHub, last synced $synced. This is a community directory, not an official Blood site.</p>
-    <p><a href="/about">How projects get listed</a> <a href="/api/listings">JSON</a> <a href="https://blood-lang.org">Blood language</a></p>
+    <p><a href="/about">About</a> <a href="/submit">Submit a project</a> <a href="/feed.xml">RSS</a> <a href="/api/listings">JSON</a> <a href="https://blood-lang.org">Blood language</a></p>
     </footer>
+    """
+}
+
+priv fn menu() -> html.Html {
+    html"""
+    <nav class="menu" aria-label="Site"><a href="/new">New</a><a href="/trending">Trending</a><a href="/submit">Submit</a></nav>
     """
 }
 
 priv fn topbar() -> html.Html {
     html"""
-    <header class="band bar"><a class="home" href="/"><img src="/icon.svg" alt="" width="22" height="28">Blood apps</a><a href="/about">Get listed</a></header>
+    <header class="band bar"><a class="home" href="/"><img src="/icon.svg" alt="" width="22" height="28">Blood apps</a>${menu()}</header>
     """
 }
 
@@ -100,20 +114,21 @@ priv fn current(on: bool) -> html.Attrs {
     if on { html.Attrs.new().aria("current", "true") } else { html.Attrs.new() }
 }
 
-priv fn row(l: bloodapps.Listing) -> html.Html {
+/// One project in a list. `label` and `value` are its last column.
+priv fn row(l: bloodapps.Listing, label: str, value: str) -> html.Html {
     let shelf = shelf_title(l.category)
     html"""
     <li>
     <h2><a href="${project_path(l.repo)}">${l.name()}</a> <span>${l.owner()}</span></h2>
     <p>${l.summary}</p>
-    <dl><div><dt>Stars</dt><dd class="stars">${l.stars}</dd></div><div><dt>Category</dt><dd>$shelf</dd></div><div><dt>Updated</dt><dd>${l.pushed}</dd></div></dl>
+    <dl><div><dt>Stars</dt><dd class="stars">${l.stars}</dd></div><div><dt>Category</dt><dd>$shelf</dd></div><div><dt>$label</dt><dd>$value</dd></div></dl>
     </li>
     """
 }
 
 priv fn rows(items: Vec<bloodapps.Listing>) -> html.Html {
     let out: Vec<html.Html> = []
-    for l in items { out.push(row(l)) }
+    for l in items { out.push(row(l, "Updated", l.pushed)) }
     html"""
         <ul class="rows">$out</ul>
         """
@@ -205,7 +220,7 @@ pub fn directory(c: bloodapps.Catalog, q: bloodapps.Query, base: str) -> html.Ht
     <header class="band hero">
     <svg class="drop" viewBox="0 0 200 260" aria-hidden="true"><path class="d1" d="M100 0C128 62 190 108 190 168a90 90 0 0 1-180 0C10 108 72 62 100 0Z"/><path class="d2" d="M100 0C128 62 190 108 190 168a90 90 0 0 1-148 69C120 240 160 190 146 130 138 92 112 50 100 0Z"/><path class="d3" d="M44 150c-8 30 4 58 28 70" /></svg>
     <div>
-    <p class="site"><a href="/">Blood apps</a> <a href="/about">Get listed</a></p>
+    <div class="site"><a href="/">Blood apps</a>${menu()}</div>
     <h1>$h1</h1>
     <p>$intro</p>
     <form action="${list_path(q.category, 1)}" method="get" role="search">
@@ -222,6 +237,43 @@ pub fn directory(c: bloodapps.Catalog, q: bloodapps.Query, base: str) -> html.Ht
     $found
     ${pager(q, r)}
     </main>
+    ${footer(c.synced)}
+    """)
+}
+
+/// Newly listed projects, latest first.
+pub fn newest(c: bloodapps.Catalog, base: str) -> html.Html {
+    let out: Vec<html.Html> = []
+    for l in c.newest(ROLL_SIZE) { out.push(row(l, "Added", "Added ${l.added}")) }
+    let meta = Meta { base: base.clone(), path: "/new", title: "New Blood projects | Blood apps", description: "The latest open-source apps, tools and libraries written in Blood to join the directory." }
+    roll(c, meta, "New projects", html"""
+        <p>The latest projects to join the directory. Follow along with the <a href="/feed.xml">RSS feed</a>.</p>
+        """, out)
+}
+
+/// Projects by stars gained this week.
+pub fn trending(c: bloodapps.Catalog, base: str) -> html.Html {
+    let out: Vec<html.Html> = []
+    for l in c.trending(ROLL_SIZE) { out.push(row(l, "This week", "+${l.gained} this week")) }
+    let meta = Meta { base: base.clone(), path: "/trending", title: "Trending Blood projects this week | Blood apps", description: "Open-source projects written in Blood that gained the most GitHub stars in the last seven days." }
+    roll(c, meta, "Trending this week", html"""
+        <p>Projects that gained the most GitHub stars in the last seven days.</p>
+        """, out)
+}
+
+priv fn roll(c: bloodapps.Catalog, meta: Meta, title: str, intro: html.Html, items: Vec<html.Html>) -> html.Html {
+    let found = if items.is_empty() {
+        html"""
+            <p class="none">Nothing here yet. The directory updates every day.</p>
+            """
+    } else {
+        html"""
+            <ul class="rows">$items</ul>
+            """
+    }
+    layout(meta, html"""
+    ${topbar()}
+    <main id="main" class="band"><div class="intro"><h1>$title</h1>$intro</div>$found</main>
     ${footer(c.synced)}
     """)
 }
@@ -247,6 +299,7 @@ pub fn project(c: bloodapps.Catalog, l: bloodapps.Listing, base: str) -> html.Ht
     for t in l.topics { topics.push(html"""
         <a href="${url_for(t, "", .Stars, 1)}">$t</a>
         """) }
+    let gained = if l.gained == 0 { "" } else { "+${counted(l.gained, "star")}" }
     let source = if l.blood_files == 0 { "" } else { counted(l.blood_files, "Blood file") }
     let meta = Meta { base: base.clone(), path: project_path(l.repo), title: "${l.name()} by ${l.owner()} | Blood apps", description: l.summary.clone() }
     layout(meta, html"""
@@ -257,8 +310,13 @@ pub fn project(c: bloodapps.Catalog, l: bloodapps.Listing, base: str) -> html.Ht
     <h1>${l.name()}</h1>
     <p class="lead">${l.summary}</p>
     <p class="go"><a class="main" href="https://github.com/${l.repo}" rel="noopener">View on GitHub</a>$home</p>
-    <dl>${fact("Stars", "${l.stars}")}${fact("By", l.owner())}${fact("License", l.license)}${fact("Source", source)}${fact("Created", l.created)}${fact("Last push", l.pushed)}</dl>
+    <dl>${fact("Stars", "${l.stars}")}${fact("By", l.owner())}${fact("License", l.license)}${fact("Source", source)}${fact("Created", l.created)}${fact("Last push", l.pushed)}${fact("This week", gained)}</dl>
     <p class="topics">$topics</p>
+    </section>
+    <section class="band badge">
+    <h2 class="more">Is this your project?</h2>
+    <p>Add this badge to your README: <img src="/badges/${l.repo}.svg" alt="Listed on Blood apps" width="142" height="20"></p>
+    <pre tabindex="0"><code>${bloodapps.feeds.badge_markdown(l.repo, base)}</code></pre>
     </section>
     <section class="band"><h2 class="more">More in $shelf</h2>${rows(c.related(l, 5))}</section>
     </main>
@@ -266,26 +324,46 @@ pub fn project(c: bloodapps.Catalog, l: bloodapps.Listing, base: str) -> html.Ht
     """)
 }
 
-/// How the directory chooses what to list.
-pub fn about(synced: str, base: str) -> html.Html {
-    let meta = Meta { base: base.clone(), path: "/about", title: "Get your Blood project listed | Blood apps", description: "How open-source projects written in Blood get into the directory, what a listing means, and how to use the data." }
+/// How to get a project into the directory.
+pub fn submit(synced: str, base: str) -> html.Html {
+    let meta = Meta { base: base.clone(), path: "/submit", title: "Submit a Blood project | Blood apps", description: "Add your open-source app, tool or library written in Blood to the directory." }
     layout(meta, html"""
     ${topbar()}
     <main id="main" class="band prose">
-    <h1>Get your project listed</h1>
-    <p>The directory finds public GitHub repositories on its own. The surest way in is to add the <a href="$REPO_TOPIC_URL">blood-lang topic</a>. The blood topic works too, and so does saying "written in Blood" in your description or README.</p>
-    <p>A project appears after the next sync if it:</p>
+    <h1>Submit a project</h1>
+    <p>Send us the GitHub address of any open-source project written in Blood, yours or someone else's. Someone checks each one before it's added.</p>
+    <p class="go"><a class="main" href="$SUBMIT_URL" rel="noopener">Submit on GitHub</a></p>
+    <p>It needs a public repository with a description and .blood source files. You'll need a GitHub account.</p>
+    <h2>It may get listed without you</h2>
+    <p>Every day the directory looks for projects with the <a href="$REPO_TOPIC_URL">blood-lang topic</a>, the blood topic, or "written in Blood" in the description or README. It lists the ones that:</p>
     <ul>
-    <li>has at least ${bloodapps.sync.MIN_STARS} stars</li>
-    <li>has a description</li>
-    <li>contains .blood source files, unless it is a curated list about Blood</li>
-    <li>is not a fork and not archived</li>
+    <li>have at least ${bloodapps.sync.MIN_STARS} stars</li>
+    <li>have a description</li>
+    <li>contain .blood source files, unless they are curated lists about Blood</li>
+    <li>are not forks and not archived</li>
     </ul>
-    <p>Projects that no search finds can be added by hand.</p>
+    <h2>Already listed?</h2>
+    <p>Show it in your README: <img src="/badge.svg" alt="Listed on Blood apps" width="142" height="20"></p>
+    <p><a href="/">Find your project</a> and copy the badge code from its page.</p>
+    </main>
+    ${footer(synced)}
+    """)
+}
+
+/// What a listing means and how to reuse the data.
+pub fn about(synced: str, base: str) -> html.Html {
+    let meta = Meta { base: base.clone(), path: "/about", title: "About the directory | Blood apps", description: "What a listing in the Blood apps directory means, and how to follow it or use its data." }
+    layout(meta, html"""
+    ${topbar()}
+    <main id="main" class="band prose">
+    <h1>About the directory</h1>
+    <p>Blood apps lists open-source projects written in the Blood programming language. It updates from GitHub every day. To add one, <a href="/submit">submit a project</a>.</p>
     <h2>What a listing means</h2>
-    <p>Only that the project meets those rules. Nobody here has reviewed the code, and claims about speed or safety are the authors' own. Blood is pre-alpha, so read the source before you run something that matters.</p>
-    <h2>Use the data</h2>
-    <p><a href="/api/listings">/api/listings</a> returns the listings as JSON and takes q, category, sort and page as query values.</p>
+    <p>Only that the project meets the rules for being listed. Nobody here has reviewed the code, and claims about speed or safety are the authors' own. Blood is pre-alpha, so read the source before you run something that matters.</p>
+    <h2>How trending works</h2>
+    <p><a href="/trending">Trending</a> ranks projects by the stars they gained in the last seven days. The directory started counting on ${bloodapps.OPENED}, so gains for older projects are too low until it has a full week of history.</p>
+    <h2>Follow it or use the data</h2>
+    <p>The <a href="/feed.xml">RSS feed</a> has every new project. <a href="/api/listings">/api/listings</a> returns the listings as JSON and takes q, category, sort and page as query values.</p>
     </main>
     ${footer(synced)}
     """)

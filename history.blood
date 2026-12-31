@@ -1,0 +1,54 @@
+/// What earlier syncs saw: when each project was first listed, and its stars over the last week.
+///
+/// Kept in `data/history.json`, one project per line so daily changes stay small. A project that
+/// leaves the directory keeps its entry, so it isn't announced as new if it comes back.
+namespace bloodapps.history
+
+const PATH: str = "data/history.json"
+
+/// A project's stars at the end of one day's sync.
+@derive(std.Json)
+pub struct Mark { pub day: str, pub stars: u64 }
+
+@derive(std.Json)
+pub struct Past { pub repo: str, pub added: str, pub marks: Vec<Mark> }
+
+/// The day a week before `today`, both as `YYYY-MM-DD`.
+pub fn week_before(today: str) -> str fails { std.Malformed } {
+    std.time.format_date(std.time.add_days(std.time.parse_date(today)?, -7))
+}
+
+/// Notes today's stars for `l` in `past` and fills in its `added` and `gained`.
+///
+/// A project created this week gained all its stars this week. An older one is compared with the
+/// oldest count from the last seven days, so its first week in the directory is an undercount.
+pub fn note(mut past: Map<str, Past>, mut l: bloodapps.Listing, today: str, week_ago: str) {
+    let old = past.lookup(l.repo) ?? Past { repo: l.repo.clone(), added: today.clone(), marks: [] }
+    let marks: Vec<Mark> = []
+    for m in old.marks {
+        if std.text.cmp(m.day, week_ago) is .Less || m.day == today { continue }
+        marks.push(m.clone())
+    }
+    marks.push(Mark { day: today.clone(), stars: l.stars })
+    let before = if std.text.cmp(l.created, week_ago) is .Less { marks[0].stars } else { 0 }
+    l.added = old.added.clone()
+    l.gained = if l.stars > before { l.stars - before } else { 0 }
+    past.insert(l.repo.clone(), Past { repo: l.repo.clone(), added: old.added.clone(), marks })
+}
+
+pub fn read() -> Map<str, Past> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let past: Map<str, Past> = Map.new()
+    if !std.sys.Fs.exists(PATH)? { return past }
+    for p in std.json.decode<Vec<Past>>(std.sys.Fs.read_text(PATH)?)? { past.insert(p.repo.clone(), p.clone()) }
+    past
+}
+
+pub fn write(past: Map<str, Past>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let repos = past.keys_view().to_vec()
+    repos.sort()
+    let lines: Vec<str> = []
+    for r in repos {
+        if past.lookup(r) is .Some(p) { lines.push(std.json.encode(p)) }
+    }
+    std.sys.Fs.write_atomic(PATH, "[\n${std.text.join(lines, ",\n")}\n]\n")?
+}
