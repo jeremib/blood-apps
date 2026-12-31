@@ -2,5 +2,6 @@
   "anomalyco/switchblade",
   "lukeed/blake3",
   "lukeed/xxhash",
-  "ngutman/diskpulse"
+  "ngutman/diskpulse",
+  "obviyus/pong"
 ]
