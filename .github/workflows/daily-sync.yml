@@ -1,4 +1,5 @@
 # Finds new Blood projects, commits data/apps.json and deploys the site.
+# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; see README.md.
 name: Daily sync
 
 on:
