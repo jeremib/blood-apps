@@ -7,6 +7,9 @@ pub const SUBMIT_URL: str = "https://github.com/jeremib/blood-apps/issues/new?te
 /// How many projects the New and Trending pages show.
 pub const ROLL_SIZE: u64 = 100
 
+/// How many projects each short list on the home page shows.
+const DIGEST_SIZE: u64 = 5
+
 const REPO_TOPIC_URL: str = "https://github.com/topics/blood-lang"
 
 /// The directory's path for a category and page: `/`, `/page/2`, `/category/ai-agents/page/2`.
@@ -16,10 +19,14 @@ pub fn list_path(category: str, page: u64) -> str {
     if path.is_empty() { "/" } else { path }
 }
 
-/// The address for these choices. Search text and sorting stay in the query string.
-pub fn url_for(text: str, category: str, order: bloodapps.Order, page: u64) -> str {
+/// The address for these choices. Search text, system and sorting stay in the query string.
+pub fn url_for(text: str, category: str, order: bloodapps.Order, page: u64, system: str = "") -> str {
     let query = ""
     if !text.is_empty() { std.url.push_query(mut query, "q", text) }
+    if !system.is_empty() {
+        if !query.is_empty() { query.push("&") }
+        std.url.push_query(mut query, "system", system)
+    }
     if order != .Stars {
         if !query.is_empty() { query.push("&") }
         std.url.push_query(mut query, "sort", order.slug())
@@ -38,7 +45,12 @@ pub struct Meta {
     pub path: str
     pub title: str
     pub description: str
+    /// The link preview's picture, or `None` for the site's own.
+    pub picture: Option<Picture> = .None
 }
+
+/// A JPEG on this site.
+pub struct Picture { pub path: str, pub width: u64, pub height: u64, pub about: str }
 
 /// A category's title, or an empty string when there is no such category.
 pub fn shelf_title(slug: str) -> str {
@@ -55,7 +67,10 @@ pub fn counted(n: u64, one: str) -> str {
 
 priv fn layout(m: Meta, move body: html.Html) -> html.Html {
     let address = "${m.base}${m.path}"
-    let image = "${m.base}/og.png"
+    let own = Picture { path: "/og.png", width: 1200, height: 630, about: "Blood apps: find something built with Blood" }
+    let picture = m.picture.clone() ?? own
+    let image = "${m.base}${picture.path}"
+    let image_type = if picture.path.ends_with(".png") { "image/png" } else { "image/jpeg" }
     html"""
     <!DOCTYPE html>
     <html lang="en" prefix="og: https://ogp.me/ns#">
@@ -72,10 +87,10 @@ priv fn layout(m: Meta, move body: html.Html) -> html.Html {
     <meta property="og:description" content="${m.description}">
     <meta property="og:url" content="$address">
     <meta property="og:image" content="$image">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Blood apps: find something built with Blood">
+    <meta property="og:image:type" content="$image_type">
+    <meta property="og:image:width" content="${picture.width}">
+    <meta property="og:image:height" content="${picture.height}">
+    <meta property="og:image:alt" content="${picture.about}">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/style.css">
@@ -114,11 +129,42 @@ priv fn current(on: bool) -> html.Attrs {
     if on { html.Attrs.new().aria("current", "true") } else { html.Attrs.new() }
 }
 
+/// A category's icon, drawn in the text colour.
+priv fn icon(slug: str) -> html.Html {
+    let lines = match slug {
+        "desktop-mobile-apps" => "M3 5h18v11H3zM9 20h6M12 16v4"
+        "terminal-tools" => "M3 4h18v16H3zM7 9l3 3-3 3M12.5 15H17"
+        "ai-agents" => "M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"
+        "web-networking" => "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"
+        "databases-storage" => "M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"
+        "games-graphics-media" => "M3 4h18v16H3zM10 8.5v7l5.5-3.5z"
+        "developer-tools" => "M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"
+        "libraries" => "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"
+        _ => "M12 6C9 4 6 4 3 4.5v14c3-.5 6-.5 9 1.5 3-2 6-2 9-1.5v-14c-3-.5-6-.5-9 1.5zM12 6v14"
+    }
+    html"""
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="$lines"/></svg>
+        """
+}
+
+/// A project's screenshot, or its category's icon when it has none.
+priv fn thumb(l: bloodapps.Listing) -> html.Html {
+    if l.shot_width == 0 {
+        return html"""
+            <span class="thumb">${icon(l.category)}</span>
+            """
+    }
+    html"""
+        <span class="thumb"><img src="${bloodapps.shots.path(l.repo, "small")}" alt="" width="384" height="240" loading="lazy"></span>
+        """
+}
+
 /// One project in a list. `label` and `value` are its last column.
 priv fn row(l: bloodapps.Listing, label: str, value: str) -> html.Html {
     let shelf = shelf_title(l.category)
     html"""
     <li>
+    ${thumb(l)}
     <h2><a href="${project_path(l.repo)}">${l.name()}</a> <span>${l.owner()}</span></h2>
     <p>${l.summary}</p>
     <dl><div><dt>Stars</dt><dd class="stars">${l.stars}</dd></div><div><dt>Category</dt><dd>$shelf</dd></div><div><dt>$label</dt><dd>$value</dd></div></dl>
@@ -138,12 +184,12 @@ priv fn shelves(c: bloodapps.Catalog, q: bloodapps.Query) -> html.Html {
     let links: Vec<html.Html> = []
     let all = current(q.category.is_empty())
     links.push(html"""
-        <a href="${url_for(q.text, "", q.order, 1)}" $all>All <span>${c.listings.len()}</span></a>
+        <a href="${url_for(q.text, "", q.order, 1, q.system)}" $all>All <span>${c.listings.len()}</span></a>
         """)
     for shelf in bloodapps.categories() {
         let here = current(q.category == shelf.slug)
         links.push(html"""
-            <a href="${url_for(q.text, shelf.slug, q.order, 1)}" $here>${shelf.title} <span>${c.count_in(shelf.slug)}</span></a>
+            <a href="${url_for(q.text, shelf.slug, q.order, 1, q.system)}" $here>${icon(shelf.slug)}${shelf.title} <span>${c.count_in(shelf.slug)}</span></a>
             """)
     }
     html"""
@@ -157,11 +203,74 @@ priv fn sorts(q: bloodapps.Query) -> html.Html {
     for o in options {
         let here = current(q.order == o.0)
         links.push(html"""
-            <a href="${url_for(q.text, q.category, o.0, 1)}" $here>${o.1}</a>
+            <a href="${url_for(q.text, q.category, o.0, 1, q.system)}" $here>${o.1}</a>
             """)
     }
     html"""
         <nav class="sorts" aria-label="Sort by">$links</nav>
+        """
+}
+
+priv fn system_links(q: bloodapps.Query) -> html.Html {
+    let links: Vec<html.Html> = []
+    let any = current(q.system.is_empty())
+    links.push(html"""
+        <a href="${url_for(q.text, q.category, q.order, 1)}" $any>Any system</a>
+        """)
+    for s in bloodapps.systems() {
+        let here = current(q.system == s.slug)
+        links.push(html"""
+            <a href="${url_for(q.text, q.category, q.order, 1, s.slug)}" $here>${s.title}</a>
+            """)
+    }
+    html"""
+        <nav class="sorts systems" aria-label="Works on">$links</nav>
+        """
+}
+
+/// A short list for the home page. `note` gives the last words of each line.
+priv fn digest(title: str, path: str, items: Vec<bloodapps.Listing>, note: bloodapps.Listing -> str) -> html.Html {
+    if items.is_empty() { return html.Html.empty() }
+    let out: Vec<html.Html> = []
+    for l in items {
+        out.push(html"""
+            <li>${thumb(l)}<div><h3><a href="${project_path(l.repo)}">${l.name()}</a></h3><p>${l.summary}</p></div><span class="note">${note(l)}</span></li>
+            """)
+    }
+    html"""
+        <section><h2><a href="$path">$title</a></h2><ul class="digest">$out</ul></section>
+        """
+}
+
+/// The project the home page puts first.
+priv fn feature(c: bloodapps.Catalog) -> html.Html {
+    let .Some(l) = c.lookup(c.featured) else { return html.Html.empty() }
+    let picture = if l.shot_width == 0 {
+        html.Html.empty()
+    } else {
+        html"""
+            <a class="frame" href="${project_path(l.repo)}" tabindex="-1" aria-hidden="true"><img src="${bloodapps.shots.path(l.repo, "large")}" alt="" width="${l.shot_width}" height="${l.shot_height}"></a>
+            """
+    }
+    html"""
+        <section class="band feature">
+        <div><h2><span>Featured today</span> <a href="${project_path(l.repo)}">${l.name()}</a></h2>
+        <p>${l.summary}</p>
+        <p class="by">By ${l.owner()}, ${counted(l.stars, "star")}</p>
+        <p class="go"><a class="main" href="${project_path(l.repo)}">See ${l.name()}</a></p></div>
+        $picture
+        </section>
+        """
+}
+
+/// What the home page shows above the full list.
+priv fn front(c: bloodapps.Catalog) -> html.Html {
+    html"""
+        ${feature(c)}
+        <div class="band digests">
+        ${digest("Trending this week", "/trending", c.trending(DIGEST_SIZE)) { l => "+${l.gained}" }}
+        ${digest("Just added", "/new", c.latest(1).slice(0, std.num.min(DIGEST_SIZE, c.latest(1).len()))) { l => counted(l.stars, "star") }}
+        </div>
         """
 }
 
@@ -216,7 +325,16 @@ pub fn directory(c: bloodapps.Catalog, q: bloodapps.Query, base: str) -> html.Ht
         <input type="hidden" name="sort" value="${q.order.slug()}">
         """
     }
-    let pages = pager(r.page, r.pages) { n => url_for(q.text, q.category, q.order, n) }
+    let system = if q.system.is_empty() {
+        html.Html.empty()
+    } else {
+        html"""
+        <input type="hidden" name="system" value="${q.system}">
+        """
+    }
+    let plain = q.text.is_empty() && q.category.is_empty() && q.system.is_empty() && q.order == .Stars && r.page == 1
+    let top = if plain { front(c) } else { html.Html.empty() }
+    let pages = pager(r.page, r.pages) { n => url_for(q.text, q.category, q.order, n, q.system) }
     let meta = Meta { base: base.clone(), path: list_path(q.category, r.page), title: "$numbered | Blood apps", description: intro.clone() }
     layout(meta, html"""
     <header class="band hero">
@@ -228,16 +346,19 @@ pub fn directory(c: bloodapps.Catalog, q: bloodapps.Query, base: str) -> html.Ht
     <form action="${list_path(q.category, 1)}" method="get" role="search">
     <label for="q">Search projects</label>
     <input id="q" name="q" type="search" value="${q.text}" placeholder="terminal, database, mac app" autocomplete="off">
-    $sort
+    $sort$system
     <button>Search</button>
     </form>
     </div>
     </header>
     ${shelves(c, q)}
-    <main id="main" class="band">
-    <div class="tools"><p>$heading</p>${sorts(q)}</div>
+    <main id="main">
+    $top
+    <div class="band">
+    <div class="tools"><h2>$heading</h2>${system_links(q)}${sorts(q)}</div>
     $found
     $pages
+    </div>
     </main>
     ${footer(c.synced)}
     """)
@@ -295,6 +416,53 @@ priv fn fact(name: str, value: str) -> html.Html {
         """
 }
 
+/// `text` as one part of an address.
+priv fn encoded(text: str) -> str {
+    let out = ""
+    std.url.encode_component(mut out, text)
+    out
+}
+
+/// Links to the files of a project's latest release, by system.
+priv fn get_it(l: bloodapps.Listing) -> html.Html {
+    if l.release.is_empty() { return html.Html.empty() }
+    let page = "https://github.com/${l.repo}/releases/tag/${encoded(l.release)}"
+    let groups: Vec<html.Html> = []
+    for s in bloodapps.systems() {
+        let files: Vec<html.Html> = []
+        for d in l.downloads {
+            if d.system != s.slug { continue }
+            let address = "https://github.com/${l.repo}/releases/download/${encoded(l.release)}/${encoded(d.name)}"
+            files.push(html"""
+                <li><a href="$address" rel="noopener nofollow">${d.name}</a> <span>${d.chip}</span></li>
+                """)
+        }
+        if !files.is_empty() { groups.push(html"""
+            <div><h3>${s.title}</h3><ul>$files</ul></div>
+            """) }
+    }
+    let when = if l.released.is_empty() { "" } else { ", released ${l.released}" }
+    let note = if groups.is_empty() {
+        html"""
+            <p>Release ${l.release}$when. <a href="$page" rel="noopener">See the release on GitHub</a></p>
+            """
+    } else {
+        html"""
+            <p>Release ${l.release}$when. These files come from the project's own <a href="$page" rel="noopener">release on GitHub</a>. Nobody here has checked them.</p>
+            """
+    }
+    html"""
+        <section class="band get" id="get"><h2 class="more">Get ${l.name()}</h2>$note<div class="files">$groups</div></section>
+        """
+}
+
+/// The names of the systems a project works on, such as `macOS, Linux`.
+priv fn system_names(l: bloodapps.Listing) -> str {
+    let names: Vec<str> = []
+    for slug in l.works_on { names.push(bloodapps.system_title(slug) ?? "") }
+    std.text.join(names, ", ")
+}
+
 /// One project's page, with others from the same category below.
 pub fn project(c: bloodapps.Catalog, l: bloodapps.Listing, base: str) -> html.Html {
     let shelf = shelf_title(l.category)
@@ -309,9 +477,28 @@ pub fn project(c: bloodapps.Catalog, l: bloodapps.Listing, base: str) -> html.Ht
     for t in l.topics { topics.push(html"""
         <a href="${url_for(t, "", .Stars, 1)}">$t</a>
         """) }
+    let picture: Option<Picture> = if l.shot_width == 0 {
+        .None
+    } else {
+        .Some(Picture { path: bloodapps.shots.path(l.repo, "large"), width: l.shot_width, height: l.shot_height, about: "${l.name()}, from its README" })
+    }
+    let shot = if picture is .Some(p) {
+        html"""
+            <section class="band shot"><img src="${p.path}" alt="${p.about}" width="${p.width}" height="${p.height}"></section>
+            """
+    } else {
+        html.Html.empty()
+    }
+    let download = if l.downloads.is_empty() {
+        html.Html.empty()
+    } else {
+        html"""
+            <a href="#get">Download</a>
+            """
+    }
     let gained = if l.gained == 0 { "" } else { "+${counted(l.gained, "star")}" }
     let source = if l.blood_files == 0 { "" } else { counted(l.blood_files, "Blood file") }
-    let meta = Meta { base: base.clone(), path: project_path(l.repo), title: "${l.name()} by ${l.owner()} | Blood apps", description: l.summary.clone() }
+    let meta = Meta { base: base.clone(), path: project_path(l.repo), title: "${l.name()} by ${l.owner()} | Blood apps", description: l.summary.clone(), picture }
     layout(meta, html"""
     ${topbar()}
     <main id="main">
@@ -319,10 +506,12 @@ pub fn project(c: bloodapps.Catalog, l: bloodapps.Listing, base: str) -> html.Ht
     <p><a href="${url_for("", l.category, .Stars, 1)}">$shelf</a></p>
     <h1>${l.name()}</h1>
     <p class="lead">${l.summary}</p>
-    <p class="go"><a class="main" href="https://github.com/${l.repo}" rel="noopener">View on GitHub</a>$home</p>
-    <dl>${fact("Stars", "${l.stars}")}${fact("By", l.owner())}${fact("License", l.license)}${fact("Source", source)}${fact("Created", l.created)}${fact("Last push", l.pushed)}${fact("This week", gained)}</dl>
+    <p class="go"><a class="main" href="https://github.com/${l.repo}" rel="noopener">View on GitHub</a>$download$home</p>
+    <dl>${fact("Stars", "${l.stars}")}${fact("By", l.owner())}${fact("Works on", system_names(l))}${fact("License", l.license)}${fact("Source", source)}${fact("Created", l.created)}${fact("Last push", l.pushed)}${fact("This week", gained)}</dl>
     <p class="topics">$topics</p>
     </section>
+    $shot
+    ${get_it(l)}
     <section class="band badge">
     <h2 class="more">Is this your project?</h2>
     <p>Add this badge to your README: <img src="/badges/${l.repo}.svg" alt="Listed on Blood apps" width="142" height="20"></p>
@@ -345,7 +534,7 @@ pub fn submit(synced: str, base: str) -> html.Html {
     <p class="go"><a class="main" href="$SUBMIT_URL" rel="noopener">Submit on GitHub</a></p>
     <p>It needs a public repository with a description and .blood source files. You'll need a GitHub account.</p>
     <h2>It may get listed without you</h2>
-    <p>Every day the directory looks for projects with the <a href="$REPO_TOPIC_URL">blood-lang topic</a>, the blood topic, or "written in Blood" in the description or README. It lists the ones that:</p>
+    <p>Every day the directory looks for projects with the <a href="$REPO_TOPIC_URL">blood-lang topic</a>, the blood topic, or "written in Blood" in the description or README. It also finds ones that are mostly Blood but don't say so. It lists the ones that:</p>
     <ul>
     <li>have at least ${bloodapps.sync.MIN_STARS} stars</li>
     <li>have a description</li>
@@ -369,11 +558,13 @@ pub fn about(synced: str, base: str) -> html.Html {
     <h1>About the directory</h1>
     <p>Blood apps lists open-source projects written in the Blood programming language. It updates from GitHub every day. To add one, <a href="/submit">submit a project</a>.</p>
     <h2>What a listing means</h2>
-    <p>Only that the project meets the rules for being listed. Nobody here has reviewed the code, and claims about speed or safety are the authors' own. Blood is pre-alpha, so read the source before you run something that matters.</p>
+    <p>Only that the project meets the rules for being listed. Nobody here has reviewed the code or the downloads, and claims about speed or safety are the authors' own. Blood is pre-alpha, so read the source before you run something that matters.</p>
+    <h2>Where the details come from</h2>
+    <p>Screenshots come from each project's README, and downloads from its latest GitHub release. "Works on" is read from the names of those files, the project's topics and its description, so check the README before you count on it. Projects are found on GitHub and through <a href="https://github.com/anomalyco/blood-watch">Blood Watch</a>. If a screenshot of your project is wrong, <a href="https://github.com/jeremib/blood-apps/issues">tell us</a>.</p>
     <h2>How trending works</h2>
     <p><a href="/trending">Trending</a> ranks projects by the stars they gained in the last seven days. The directory started counting on ${bloodapps.OPENED}, so gains for older projects are too low until it has a full week of history.</p>
     <h2>Follow it or use the data</h2>
-    <p>The <a href="/feed.xml">RSS feed</a> has every new project. <a href="/api/listings">/api/listings</a> returns the listings as JSON and takes q, category, sort and page as query values.</p>
+    <p>The <a href="/feed.xml">RSS feed</a> has every new project. <a href="/api/listings">/api/listings</a> returns the listings as JSON and takes q, category, system, sort and page as query values.</p>
     </main>
     ${footer(synced)}
     """)

@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # a queued run must start from the latest data, not from when it was queued
 
       - name: Install Blood, Clang and lld
         run: |
@@ -46,6 +48,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          ./worker/shots.sh pull
           before=$(jq '.listings | length' data/apps.json)
           blood run bloodapps.sync.main
           after=$(jq '.listings | length' data/apps.json)
@@ -63,12 +66,14 @@ jobs:
         run: |
           set -euo pipefail
           git add data/apps.json data/history.json
-          if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "Sync listings"
-          git pull -q --rebase
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Sync listings"
+            git pull -q --rebase
+            git push
+          fi
+          ./worker/shots.sh push
 
       - name: Deploy
         env:

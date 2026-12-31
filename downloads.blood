@@ -1,0 +1,93 @@
+/// Release files people can download, and the systems a project works on.
+namespace bloodapps
+
+/// One file of a project's latest release.
+@derive(std.Json, Eq, Show)
+pub struct Download {
+    pub name: str
+    /// A slug from [[systems]].
+    pub system: str
+    /// `Apple silicon`, `ARM64`, `x64`, `Universal`, or empty when the name doesn't say.
+    pub chip: str
+}
+
+/// An operating system people can filter by. `slug` is stored in the data and used in URLs.
+pub struct System { pub slug: str, pub title: str }
+
+pub fn systems() -> Vec<System> {
+    [
+        System { slug: "macos", title: "macOS" },
+        System { slug: "linux", title: "Linux" },
+        System { slug: "windows", title: "Windows" },
+    ]
+}
+
+/// The name of the system `slug`, or `None` when there is no such system.
+pub fn system_title(slug: str) -> Option<str> {
+    for s in systems() {
+        if s.slug == slug { return .Some(s.title.clone()) }
+    }
+    .None
+}
+
+priv fn has_any(text: str, parts: Vec<str>) -> bool {
+    for p in parts {
+        if text.contains(p) { return true }
+    }
+    false
+}
+
+priv fn ends_with_any(text: str, ends: Vec<str>) -> bool {
+    for e in ends {
+        if text.ends_with(e) { return true }
+    }
+    false
+}
+
+/// Reads the system and chip from a release file's name; `None` for checksums, sources and anything unclear.
+pub fn Download.from_name(name: str) -> Option<Download> {
+    let low = std.text.ascii_lower_str(name)
+    let programs: Vec<str> = [".zip", ".tar.gz", ".tgz", ".tar.xz", ".tar.zst", ".tar.bz2", ".tar", ".gz", ".xz", ".dmg", ".pkg", ".deb", ".rpm", ".appimage", ".exe", ".msi", ".flatpak"]
+    let last_dot = std.text.rfind(low, ".") ?? low.len()
+    // A bare program such as `tool-linux-x64` has no ending, but one with a version may hold dots.
+    let ending = low[last_dot..]
+    let bare = !ending.contains("arm") && (ending.is_empty() || ending.contains("-") || ending.contains("_"))
+    if !ends_with_any(low, programs) && !bare { return .None }
+    if has_any(low, ["source", "-src", "sdk", "debug", "symbols", "dsym", "sha256", "checksum", "android", "ios-", "-ios"]) { return .None }
+    let system = if low.ends_with(".dmg") || has_any(low, ["macos", "darwin", "osx", "apple", "-mac", "_mac", "mac-", "mac_"]) {
+        "macos"
+    } else if ends_with_any(low, [".exe", ".msi"]) || has_any(low, ["windows", "win32", "win64", "-win", "_win"]) {
+        "windows"
+    } else if ends_with_any(low, [".deb", ".rpm", ".appimage", ".flatpak"]) || low.contains("linux") {
+        "linux"
+    } else {
+        return .None
+    }
+    let chip = if low.contains("universal") {
+        "Universal"
+    } else if has_any(low, ["arm64", "aarch64", "apple-silicon"]) {
+        if system == "macos" { "Apple silicon" } else { "ARM64" }
+    } else if has_any(low, ["x86_64", "x86-64", "x64", "amd64"]) {
+        if system == "macos" { "Intel" } else { "x64" }
+    } else {
+        ""
+    }
+    .Some(Download { name: name.clone(), system: system.clone(), chip: chip.clone() })
+}
+
+/// The systems a project works on, from its downloads, its topics and what its summary says.
+pub fn works_on(downloads: Vec<Download>, summary: str, topics: Vec<str>) -> Vec<str> {
+    let text = " $summary "
+    let out: Vec<str> = []
+    for s in systems() {
+        let found = topics.contains(s.slug)
+        for d in downloads {
+            if d.system == s.slug { found = true }
+        }
+        // Only the proper name counts: "windows" can also mean the ones on a screen.
+        if text.contains(s.title) { found = true }
+        if s.slug == "macos" && has_any(text, [" Mac ", " Mac,", " Mac.", " Macs ", "MacOS"]) { found = true }
+        if found { out.push(s.slug.clone()) }
+    }
+    out
+}

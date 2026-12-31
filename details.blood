@@ -1,0 +1,79 @@
+/// The second look at each listing: its latest release, and the pictures in its README.
+namespace bloodapps.sync
+
+/// READMEs are long, so only this many repositories are asked for at once.
+const DETAILS_PER_CALL: u64 = 20
+
+const DETAILS: str = r#"query($ids:[ID!]!){nodes(ids:$ids){... on Repository{repo:nameWithOwner release:latestRelease{tag:tagName published:publishedAt files:releaseAssets(first:60){nodes{name}}} upper:object(expression:"HEAD:README.md"){... on Blob{text}} lower:object(expression:"HEAD:readme.md"){... on Blob{text}}}}}"#
+
+@derive(std.Json)
+pub struct Asset { pub name: str }
+
+@derive(std.Json)
+pub struct Assets { pub nodes: Vec<Asset> }
+
+@derive(std.Json)
+pub struct Release { pub tag: str, pub published: Option<str>, pub files: Assets }
+
+@derive(std.Json)
+pub struct File { pub text: Option<str> }
+
+@derive(std.Json)
+pub struct Detail {
+    pub repo: str
+    pub release: Option<Release>
+    pub upper: Option<File>
+    pub lower: Option<File>
+}
+
+@derive(std.Json)
+pub struct DetailNodes { pub nodes: Vec<Option<Detail>> }
+
+@derive(std.Json)
+pub struct DetailReply { pub data: DetailNodes }
+
+priv fn readme_of(d: Detail) -> str {
+    for f in [d.upper.clone(), d.lower.clone()] {
+        if f is .Some(file) {
+            if file.text is .Some(text) { return text.clone() }
+        }
+    }
+    ""
+}
+
+/// Fills in what `d` says about the release of `l`, and the systems it works on.
+pub fn note_release(mut l: bloodapps.Listing, release: Option<Release>) {
+    l.downloads = []
+    if release is .Some(r) {
+        l.release = r.tag.clone()
+        l.released = std.text.join((r.published.clone() ?? "").split("T").slice(0, 1), "")
+        for f in r.files.nodes {
+            if bloodapps.Download.from_name(f.name) is .Some(d) { l.downloads.push(d.clone()) }
+        }
+    }
+    l.works_on = bloodapps.works_on(l.downloads, l.summary, l.topics)
+}
+
+/// Asks GitHub about every listing and returns the pictures in each README. `ids` are GitHub's ids, in the same order.
+priv fn details(mut listings: Vec<bloodapps.Listing>, ids: Vec<str>) -> Map<str, Vec<str>> needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let pictures: Map<str, Vec<str>> = Map.new()
+    let releases: Map<str, Option<Release>> = Map.new()
+    let from: u64 = 0
+    while from < ids.len() {
+        let to = std.num.min(ids.len(), from + DETAILS_PER_CALL)
+        let args: Vec<str> = ["graphql", "-f", "query=$DETAILS"]
+        for id in ids.slice(from, to) {
+            args.push("-f")
+            args.push("ids[]=$id")
+        }
+        for node in std.json.decode<DetailReply>(gh_retrying(args)?)?.data.nodes {
+            let .Some(d) = node else { continue }
+            pictures.insert(d.repo.clone(), bloodapps.readme.candidates(d.repo, readme_of(d)))
+            releases.insert(d.repo.clone(), d.release.clone())
+        }
+        from = to
+    }
+    std.sys.Stdio.eprintln("read ${pictures.len()} READMEs")
+    for l in mut listings { note_release(mut l, releases.lookup(l.repo) ?? .None) }
+    pictures
+}

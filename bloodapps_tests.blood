@@ -37,6 +37,7 @@ fn body_of(r: http.Response) -> str {
 
 fn repo(stars: u64, summary: Option<str>, homepage: str) -> bloodapps.sync.Repo {
     bloodapps.sync.Repo {
+        id: "R_1"
         repo: "ada/engine"
         summary: summary.clone()
         homepage: .Some(homepage.clone())
@@ -255,4 +256,110 @@ test "included projects are searched for in groups" {
     let many: Vec<str> = []
     for i in 0..21 { many.push("o/p$i") }
     assert bloodapps.sync.searches(many).len() == bloodapps.sync.searches([]).len() + 3
+}
+
+test "release files are sorted by system and chip" {
+    let cases: Vec<(str, str, str)> = [
+        ("Switchblade-0.1.29-macos-arm64.dmg", "macos", "Apple silicon"),
+        ("torrential-x86_64-unknown-linux-musl.tar.gz", "linux", "x64"),
+        ("Switchblade-0.1.29-windows-x64.exe", "windows", "x64"),
+        ("rterm_Darwin_x86_64.tar.gz", "macos", "Intel"),
+        ("bloodshot_amd64.deb", "linux", "x64"),
+        ("switchblade-0.1.29-linux-x64", "linux", "x64"),
+        ("transfuse-mac-arm64.zip", "macos", "Apple silicon"),
+        ("gambit-linux-arm64-musl", "linux", "ARM64"),
+    ]
+    for c in cases {
+        let .Some(d) = bloodapps.Download.from_name(c.0) else { fail std.NotFound {} }
+        assert d.system == c.1 && d.chip == c.2
+    }
+    for name in ["app-linux-x64.tar.gz.sha256", "SHA256SUMS", "app-source-0.1.2.tar.gz", "blood-dsp-sdk-linux-x86_64.tar.gz", "app-macos.json", "rterm-0.5.2-android-arm64.apk", "install.sh", "tool-linux-x64.v2.sig"] {
+        assert bloodapps.Download.from_name(name) is .None
+    }
+}
+
+test "a project works on what it ships for or names" {
+    assert bloodapps.works_on([], "A tiling manager for windows", []).is_empty()
+    assert bloodapps.works_on([], "A player for the Mac.", ["linux"]) == ["macos", "linux"]
+    let .Some(d) = bloodapps.Download.from_name("a-windows-x64.zip") else { fail std.NotFound {} }
+    assert bloodapps.works_on([d], "A tool", []) == ["windows"]
+}
+
+test "the system filter narrows lists and stays in addresses" {
+    let s = site()
+    s.catalog.listings[1].works_on = ["linux"]
+    assert s.catalog.search(bloodapps.Query { system: "linux" }).total == 1
+    assert bloodapps.Query.parse("system=beos").system == ""
+    assert bloodapps.views.url_for("a", "", .Name, 2, "linux") == "/page/2?q=a&system=linux&sort=name"
+    provide { bloodapps.Site.App(s) } {
+        let page = body_of(http.call(.Get, "/category/terminal-tools?system=linux"))
+        assert page.contains("/projects/bob/Grep\"") && !page.contains("/projects/cy/abacus\"")
+        assert page.contains("href=\"/category/terminal-tools?system=linux&amp;sort=name\"")
+    }
+}
+
+test "README pictures become GitHub addresses, screenshots first" {
+    let text = """
+        [![CI](https://img.shields.io/x.svg)](https://ci.example)
+        ![Logo](assets/logo.png) ![Chart](./docs/bench.png)
+        <img alt="x" width="900" src="/docs/home.png?raw=true">
+        ![](https://github.com/ada/engine/blob/main/shot.webp) ![no](https://evil.example/a.png) ![up](../../x.png) ![open](
+        """
+    let found = bloodapps.readme.candidates("ada/engine", text)
+    assert found == ["https://raw.githubusercontent.com/ada/engine/main/shot.webp", "https://raw.githubusercontent.com/ada/engine/HEAD/docs/home.png", "https://raw.githubusercontent.com/ada/engine/HEAD/docs/bench.png"]
+}
+
+test "screenshots are shrunk, and unsuitable pictures refused" {
+    let noisy: Vec<u8> = []
+    for y in 0..800 {
+        for x in 0..1600 {
+            let v = ((x * 7 + y * 13) % 256).to_u8()
+            for b in [v, 255 - v, v, 255] { noisy.push(b) }
+        }
+    }
+    let png = image.png_encode(image.Image { w: 1600, h: 800, pixels: noisy })?
+    let .Some(made) = bloodapps.shots.shrink(png) else { fail std.NotFound {} }
+    assert made.2 == 1200 && made.3 == 600
+    let .Some(small) = image.probe(made.1, image.Caps.default()) else { fail std.NotFound {} }
+    assert small.w == 384 && small.h == 240
+    let flat = image.png_encode(image.Image { w: 800, h: 500, pixels: Vec.filled<u8>(800 * 500 * 4, 255) })?
+    assert bloodapps.shots.shrink(flat) is .None
+    assert bloodapps.shots.shrink(b"not a picture") is .None
+    assert !bloodapps.shots.suits(1200, 200) && !bloodapps.shots.suits(64, 64)
+}
+
+test "Blood Watch adds only starred projects that are mostly Blood" {
+    let r = bloodapps.watch.Repo { name: "ada/engine", description: .Some("An engine"), files: 9, bloodShare: 0.8, stars: 3, archived: false }
+    assert r.promising()
+    r.bloodShare = 0.2
+    assert !r.promising()
+    r.bloodShare = 0.8
+    r.description = .None
+    assert !r.promising()
+}
+
+test "the featured project changes daily and comes round again" {
+    let repos: Vec<str> = ["a/a", "b/b"]
+    assert bloodapps.sync.pick_featured(repos, "2026-12-31")? == "a/a"
+    assert bloodapps.sync.pick_featured(repos, "2027-01-01")? == "b/b"
+    assert bloodapps.sync.pick_featured(repos, "2027-01-02")? == "a/a"
+    assert bloodapps.sync.pick_featured([], "2027-01-02")? == ""
+}
+
+test "the home page leads with the featured project, and project pages offer downloads" {
+    let s = site()
+    s.catalog.featured = "ada/engine"
+    s.catalog.listings[0].shot_width = 1200
+    s.catalog.listings[0].shot_height = 700
+    s.catalog.listings[0].release = "v1/2"
+    let .Some(d) = bloodapps.Download.from_name("engine-macos-arm64.zip") else { fail std.NotFound {} }
+    s.catalog.listings[0].downloads = [d]
+    provide { bloodapps.Site.App(s) } {
+        assert body_of(http.call(.Get, "/")).contains("Featured today")
+        assert !body_of(http.call(.Get, "/?sort=name")).contains("Featured today")
+        let page = body_of(http.call(.Get, "/projects/ada/engine"))
+        assert page.contains("href=\"https://github.com/ada/engine/releases/download/v1%2F2/engine-macos-arm64.zip\"")
+        assert page.contains("og:image\" content=\"https://blood.example/shots/large/ada/engine.jpg\"")
+        assert !body_of(http.call(.Get, "/projects/bob/Grep")).contains("/shots/")
+    }
 }

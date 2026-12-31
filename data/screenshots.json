@@ -1,0 +1,9 @@
+{
+  "hide": [
+    "ribelo/skybleed",
+    "s2-streamstore/s2-sdk-blood",
+    "substrate-zero/blood-safe",
+    "tt67wq/blood-code"
+  ],
+  "use": []
+}

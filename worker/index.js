@@ -43,6 +43,10 @@ function start() {
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
+    // The site has one address. Every other host, and plain HTTP, leads there.
+    if (env.SITE_URL && url.origin !== env.SITE_URL) {
+      return Response.redirect(env.SITE_URL + url.pathname + url.search, 301);
+    }
     let reply;
     try {
       site ??= start();

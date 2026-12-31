@@ -1,0 +1,47 @@
+/// Reads Blood Watch, a public count of Blood source across GitHub that updates every hour.
+///
+/// It knows projects that our searches miss because they never say they're written in Blood.
+/// https://github.com/anomalyco/blood-watch
+namespace bloodapps.watch
+
+const DATA_URL: str = "https://blood-watch.kit-langton.workers.dev/data/latest.json"
+const TIMEOUT_NS: u64 = 120_000_000_000
+
+/// At least half of a project's code must be Blood for it to count as written in Blood.
+const MOSTLY: f64 = 0.5
+
+@derive(std.Json)
+pub struct Repo {
+    pub name: str
+    pub description: Option<str>
+    /// How many `.blood` files it holds.
+    pub files: u64
+    pub bloodShare: f64
+    pub stars: u64
+    pub archived: bool
+}
+
+@derive(std.Json)
+pub struct Snapshot { pub repos: Vec<Repo> }
+
+/// Whether `r` could be listed: described, active, starred and mostly Blood.
+pub fn Repo.promising(r: Repo) -> bool {
+    let summary = r.description.clone() ?? ""
+    !r.archived && r.stars >= bloodapps.sync.MIN_STARS && r.bloodShare >= MOSTLY && !summary.trim().is_empty()
+}
+
+/// Every repository Blood Watch counts, or nothing when it can't be reached: the sync works without it.
+pub fn read() -> Vec<Repo> needs { std.sys.Process, std.sys.Stdio } {
+    let cmd = std.sys.command("curl")
+    for a in ["-fsSL", "--proto", "=https", "--retry", "3", "--max-time", "100", "--url", DATA_URL] { std.sys.arg(mut cmd, a) }
+    std.sys.timeout(mut cmd, TIMEOUT_NS)
+    let found: Option<Vec<Repo>> = try {
+        let answer = std.sys.Process.run(cmd)?
+        .Some(std.json.decode<Snapshot>(answer.stdout)?.repos)
+    } catch {
+        std.sys.IoError { .. } | std.sys.Nonzero { .. } | std.json.Bad { .. } => .None
+    }
+    if found is .Some(repos) { return repos.clone() }
+    std.sys.Stdio.eprintln("warning: Blood Watch can't be read; syncing without it")
+    []
+}

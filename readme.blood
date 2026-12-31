@@ -1,0 +1,95 @@
+/// Finds pictures in a project's README that could show what it looks like.
+namespace bloodapps.readme
+
+/// How many pictures of one README are worth trying.
+const MOST: u64 = 4
+
+/// The address in one `<img ...>` tag.
+priv fn src_of(tag: str) -> str {
+    let at = tag.find("src=") ?? return ""
+    let rest = tag[at + 4..]
+    if rest.is_empty() { return "" }
+    let quote = rest[..1].clone()
+    if quote != "\"" && quote != "'" { return "" }
+    let end = rest.find_from(quote, 1) ?? return ""
+    rest[1..end].clone()
+}
+
+/// Every picture address in `text`, Markdown and HTML, in order.
+pub fn pictures(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let at: u64 = 0
+    loop {
+        let markdown = text.find_from("![", at) ?? text.len()
+        let tag = text.find_from("<img", at) ?? text.len()
+        if markdown == text.len() && tag == text.len() { break }
+        if markdown < tag {
+            at = markdown + 2
+            let open = text.find_from("](", at) ?? text.len()
+            if open == text.len() { continue }
+            let close = text.find_from(")", open) ?? text.len()
+            let words = text[open + 2..close].trim().split(" ")
+            out.push(std.text.trim_matches(std.text.trim_matches(words[0], "<"), ">"))
+            at = open + 2
+        } else {
+            let close = text.find_from(">", tag) ?? text.len()
+            out.push(src_of(text[tag..close].clone()))
+            at = close
+        }
+    }
+    out
+}
+
+/// Where to download a README's picture, or `None` unless GitHub hosts it as a real image.
+pub fn address(repo: str, link: str) -> Option<str> {
+    let clean = link.replace("&amp;", "&").replace(" ", "%20").trim()
+    let path = clean.split("#")[0].split("?")[0].clone()
+    if path.is_empty() || path.contains("..") { return .None }
+    for host in ["https://raw.githubusercontent.com/", "https://github.com/user-attachments/assets/", "https://user-images.githubusercontent.com/"] {
+        if path.starts_with(host) { return .Some(path) }
+    }
+    if path.starts_with("https://github.com/") {
+        let parts = path["https://github.com/".len()..].clone().split("/")
+        if parts.len() < 5 || (parts[2] != "blob" && parts[2] != "raw") { return .None }
+        return .Some("https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${std.text.join(parts.slice(3, parts.len()), "/")}")
+    }
+    if path.contains(":") || path.starts_with("//") { return .None }
+    let inside = std.text.strip_prefix(path, "./") ?? path.clone()
+    let rooted = std.text.strip_prefix(inside, "/") ?? inside
+    .Some("https://raw.githubusercontent.com/$repo/HEAD/$rooted")
+}
+
+/// How well a picture's name suits a screenshot: lower is better, `None` rules it out.
+priv fn rank(url: str) -> Option<u64> {
+    let low = std.text.ascii_lower_str(url)
+    // The owner and repository aren't part of the picture's name.
+    let parts = low.split("/")
+    let name = if low.starts_with("https://raw.") && parts.len() > 6 { std.text.join(parts.slice(6, parts.len()), "/") } else { low.clone() }
+    for bad in [".svg", "logo", "icon", "badge", "avatar", "wordmark", "sponsor", "star-history", "mascot", "qr"] {
+        if name.contains(bad) { return .None }
+    }
+    for good in ["screenshot", "shot", "screen", "demo", "preview", "window"] {
+        if name.contains(good) { return .Some(0) }
+    }
+    for plain in ["banner", "header", "social", "cover", "og.", "chart", "bench", "graph", "diagram"] {
+        if name.contains(plain) { return .Some(2) }
+    }
+    .Some(1)
+}
+
+/// The pictures of a README worth trying as its screenshot, best first.
+pub fn candidates(repo: str, text: str) -> Vec<str> {
+    let ranked: Vec<Vec<str>> = [[], [], []]
+    for link in pictures(text) {
+        let .Some(url) = address(repo, link) else { continue }
+        let .Some(r) = rank(url) else { continue }
+        if !ranked[r].contains(url) { ranked[r].push(url) }
+    }
+    let out: Vec<str> = []
+    for group in ranked {
+        for url in group {
+            if out.len() < MOST { out.push(url.clone()) }
+        }
+    }
+    out
+}

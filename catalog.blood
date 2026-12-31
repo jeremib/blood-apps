@@ -18,6 +18,15 @@ pub struct Listing {
     pub added: str
     /// Stars gained in the last seven days.
     pub gained: u64
+    /// Slugs from [[systems]] that it works on.
+    pub works_on: Vec<str> = []
+    /// The latest release's tag, or an empty string.
+    pub release: str = ""
+    pub released: str = ""
+    pub downloads: Vec<Download> = []
+    /// The size of its large screenshot; 0 when it has none.
+    pub shot_width: u64 = 0
+    pub shot_height: u64 = 0
 }
 
 /// Everything in `data/apps.json`: the day it was synced and what it found.
@@ -25,6 +34,8 @@ pub struct Listing {
 pub struct Catalog {
     pub synced: str
     pub listings: Vec<Listing>
+    /// The project the home page puts first, or an empty string.
+    pub featured: str = ""
 }
 
 /// A shelf of the directory. `slug` is stored in the data and used in URLs.
@@ -92,6 +103,8 @@ pub struct Query {
     pub category: str = ""
     pub order: Order = .Stars
     pub page: u64 = 1
+    /// Only projects that work on this system, a slug from [[systems]].
+    pub system: str = ""
 }
 
 /// One page of results.
@@ -154,7 +167,8 @@ pub fn Catalog.search(c: Catalog, q: Query) -> Results {
     let found: Vec<Listing> = []
     for l in c.listings {
         let in_category = q.category.is_empty() || l.category == q.category
-        if in_category && matches_words(l, words) { found.push(l.clone()) }
+        let on_system = q.system.is_empty() || l.works_on.contains(q.system)
+        if in_category && on_system && matches_words(l, words) { found.push(l.clone()) }
     }
     found.sort_by { a, b => compare(a, b, q.order) }
     let total = found.len()

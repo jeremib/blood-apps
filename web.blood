@@ -43,14 +43,16 @@ const NEW_PAGE: u32 = 18
 
 const POLICY: str = "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
-/// Reads `q`, `category`, `sort` and `page` from a query string, as the API takes them; anything missing or malformed takes its default.
+/// Reads `q`, `category`, `system`, `sort` and `page` from a query string, as the API takes them; anything missing or malformed takes its default.
 pub fn Query.parse(raw: str) -> Query {
     let category = std.url.query_param(raw, "category") ?? ""
+    let system = std.url.query_param(raw, "system") ?? ""
     Query {
         text: (std.url.query_param(raw, "q") ?? "").trim()
         category: if find_category(category) is .Some(_) { category } else { "" }
         order: Order.from_slug(std.url.query_param(raw, "sort") ?? "")
         page: std.num.parse_u64(std.url.query_param(raw, "page") ?? "") ?? 1
+        system: if system_title(system) is .Some(_) { system } else { "" }
     }
 }
 
@@ -76,9 +78,9 @@ priv fn directory(site: Site, raw: str, category: str, number: Option<str>) -> h
     let wanted: u64 = if number is .Some(n) { std.num.parse_u64(n) ?? 0 } else { 1 }
     if wanted == 0 { return missing(site) }
     if wanted == 1 && number is .Some(_) {
-        return http.Response.empty(301).with_header("Location", views.url_for(asked.text, category, asked.order, 1))
+        return http.Response.empty(301).with_header("Location", views.url_for(asked.text, category, asked.order, 1, asked.system))
     }
-    let q = Query { text: asked.text.clone(), category: category.clone(), order: asked.order, page: wanted }
+    let q = Query { text: asked.text.clone(), category: category.clone(), order: asked.order, page: wanted, system: asked.system.clone() }
     if wanted > site.catalog.search(q).pages { return missing(site) }
     page(200, views.directory(site.catalog, q, site.base))
 }

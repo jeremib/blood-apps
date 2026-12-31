@@ -5,6 +5,7 @@
   "workers_dev": true,
   "assets": { "directory": "./static" },
   "observability": { "enabled": true },
-  "build": { "command": "./worker/build.sh" }
-  // Set "vars": { "SITE_URL": "https://example.com" } to fix the address used in link previews.
+  "build": { "command": "./worker/build.sh" },
+  // The site's one address. Requests to any other host are redirected here; set it to "" to turn that off.
+  "vars": { "SITE_URL": "https://blood-apps.org" }
 }

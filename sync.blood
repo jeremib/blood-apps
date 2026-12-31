@@ -1,8 +1,10 @@
 /// Rebuilds `data/apps.json` and `data/history.json` from GitHub: `blood run bloodapps.sync.main`.
 ///
 /// Uses the `gh` command, so it needs `gh auth login` once. [[searches]] finds candidates by topic
-/// and by what they say about themselves; `data/include.json` names any that no search finds. A
-/// candidate is listed when it has a description and real `.blood` source. Curated lists carry no
+/// and by what they say about themselves, [[bloodapps.watch]] knows ones that don't say it, and
+/// `data/include.json` names any others. Projects from the last sync are asked for by name, so a
+/// search that returns too little can't drop them. A candidate is listed when it has a description
+/// and real `.blood` source. Curated lists carry no
 /// source, so the [[LEARNING]] category is exempt from that last rule.
 namespace bloodapps.sync
 
@@ -17,6 +19,8 @@ pub const LEARNING: str = "learning-resources"
 const DATA_PATH: str = "data/apps.json"
 const CATEGORIES_PATH: str = "data/categories.json"
 const INCLUDE_PATH: str = "data/include.json"
+const FEATURED_PATH: str = "data/featured.json"
+const RULES: str = "archived:false fork:false stars:>=$MIN_STARS sort:stars"
 const CALL_TIMEOUT_NS: u64 = 60_000_000_000
 const PARALLEL_CALLS: u64 = 8
 const ATTEMPTS: u64 = 4
@@ -24,7 +28,7 @@ const ATTEMPTS: u64 = 4
 /// GitHub limits how long a search can be, so included repositories are asked for in groups.
 const NAMED_PER_SEARCH: u64 = 10
 
-const SEARCH: str = r#"query($q:String!,$after:String){search(query:$q,type:REPOSITORY,first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{... on Repository{repo:nameWithOwner summary:description homepage:homepageUrl stars:stargazerCount created:createdAt pushed:pushedAt license:licenseInfo{spdxId} topics:repositoryTopics(first:20){nodes{topic{name}}}}}}}"#
+const SEARCH: str = r#"query($q:String!,$after:String){search(query:$q,type:REPOSITORY,first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{... on Repository{id repo:nameWithOwner summary:description homepage:homepageUrl stars:stargazerCount created:createdAt pushed:pushedAt license:licenseInfo{spdxId} topics:repositoryTopics(first:20){nodes{topic{name}}}}}}}"#
 
 @derive(std.Json)
 pub struct TopicName { pub name: str }
@@ -40,6 +44,7 @@ pub struct License { pub spdxId: Option<str> }
 
 @derive(std.Json)
 pub struct Repo {
+    pub id: str
     pub repo: str
     pub summary: Option<str>
     pub homepage: Option<str>
@@ -86,23 +91,29 @@ priv fn gh_retrying(args: Vec<str>) -> str needs { std.sys.Process, std.sys.Stdi
 
 /// The GitHub searches whose results are considered, plus ones naming the repositories in `include`.
 pub fn searches(include: Vec<str>) -> Vec<str> {
-    let rules = "archived:false fork:false stars:>=$MIN_STARS sort:stars"
     let since = "pushed:>=2026-12-12"
     let all: Vec<str> = [
-        "topic:blood-lang $rules",
-        "topic:blood $since $rules",
-        "\"written in blood\" in:description,readme $since $rules",
-        "\"blood language\" in:description,readme $since $rules",
-        "\"blood programming language\" in:description,readme $since $rules",
-        "\"blood-lang.org\" in:readme $since $rules",
+        "topic:blood-lang $RULES",
+        "topic:blood $since $RULES",
+        "\"written in blood\" in:description,readme $since $RULES",
+        "\"blood language\" in:description,readme $since $RULES",
+        "\"blood programming language\" in:description,readme $since $RULES",
+        "\"blood-lang.org\" in:readme $since $RULES",
     ]
+    for s in named(include, "fork:true") { all.push(s.clone()) }
+    all
+}
+
+/// Searches that ask for `repos` by name, keeping those that meet `rules`.
+priv fn named(repos: Vec<str>, rules: str) -> Vec<str> {
+    let out: Vec<str> = []
     let from: u64 = 0
-    while from < include.len() {
-        let to = std.num.min(include.len(), from + NAMED_PER_SEARCH)
-        all.push("fork:true repo:${std.text.join(include.slice(from, to), " repo:")}")
+    while from < repos.len() {
+        let to = std.num.min(repos.len(), from + NAMED_PER_SEARCH)
+        out.push("$rules repo:${std.text.join(repos.slice(from, to), " repo:")}")
         from = to
     }
-    all
+    out
 }
 
 /// Adds every repository `search` finds to `repos`, across all result pages, once each.
@@ -124,8 +135,10 @@ priv fn find_repos(search: str, mut seen: Set<str>, mut repos: Vec<Repo>) needs 
 }
 
 /// How many `.blood` files each repository holds, in input order; `None` where GitHub never answered.
-priv fn count_sources(repos: Vec<Repo>) -> Vec<Option<u64>> needs { std.sys.Process } fails { std.sys.IoError } {
-    let counts: Vec<Option<u64>> = Vec.filled(repos.len(), .None)
+/// `counted` holds the ones Blood Watch already counted, which saves a call each.
+priv fn count_sources(repos: Vec<Repo>, counted: Map<str, u64>) -> Vec<Option<u64>> needs { std.sys.Process } fails { std.sys.IoError } {
+    let counts: Vec<Option<u64>> = []
+    for r in repos { counts.push(counted.lookup(r.repo)) }
     for _ in 0..ATTEMPTS {
         let asked: Vec<u64> = []
         let cmds: Vec<std.sys.Command> = []
@@ -192,6 +205,13 @@ pub fn to_listing(r: Repo, blood_files: u64, picks: Map<str, str>, included: boo
     })
 }
 
+/// Today's project from `repos`: each gets a day, in turn.
+pub fn pick_featured(repos: Vec<str>, today: str) -> str fails { std.Malformed } {
+    if repos.is_empty() { return "" }
+    let days = std.time.days_from_civil(std.time.parse_date(today)?) - std.time.days_from_civil(std.time.parse_date(bloodapps.OPENED)?)
+    repos[(if days > 0 { days.to_u64() - 1 } else { 0 }) % repos.len()].clone()
+}
+
 priv fn read_picks() -> Map<str, str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
     let picks: Map<str, str> = Map.new()
     if !std.sys.Fs.exists(CATEGORIES_PATH)? { return picks }
@@ -210,16 +230,37 @@ priv fn run() needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio 
         find_repos(search, mut seen, mut repos)?
         std.sys.Stdio.eprintln("${repos.len()} so far after: $search")
     }
+    let counted: Map<str, u64> = Map.new()
+    let mostly: Set<str> = Set.new()
+    let missing: Vec<str> = []
+    for r in bloodapps.watch.read() {
+        counted.insert(r.name.clone(), r.files)
+        if !r.promising() { continue }
+        mostly.insert(r.name.clone())
+        if !seen.contains(r.name) { missing.push(r.name.clone()) }
+    }
+    if std.sys.Fs.exists(DATA_PATH)? {
+        for l in bloodapps.load(DATA_PATH)?.listings {
+            if !seen.contains(l.repo) && !missing.contains(l.repo) { missing.push(l.repo.clone()) }
+        }
+    }
+    for search in named(missing, RULES) { find_repos(search, mut seen, mut repos)? }
+    std.sys.Stdio.eprintln("${repos.len()} after asking for ${missing.len()} by name")
     for repo in include {
         if !seen.contains(repo) { std.sys.Stdio.eprintln("warning: $repo in $INCLUDE_PATH was not found; it may be renamed or private") }
     }
     std.sys.Stdio.eprintln("${repos.len()} repositories found; checking each for .blood source")
-    let counts = count_sources(repos)?
+    let counts = count_sources(repos, counted)?
     let listings: Vec<bloodapps.Listing> = []
+    let ids: Vec<str> = []
     let unanswered: u64 = 0
     for i in 0..repos.len() {
         if counts[i] is .None { unanswered += 1 }
-        if to_listing(repos[i], counts[i] ?? 0, picks, include.contains(repos[i].repo)) is .Some(l) { listings.push(l.clone()) }
+        let trusted = include.contains(repos[i].repo) || mostly.contains(repos[i].repo)
+        if to_listing(repos[i], counts[i] ?? 0, picks, trusted) is .Some(l) {
+            listings.push(l.clone())
+            ids.push(repos[i].id.clone())
+        }
     }
     // A partial sync would silently drop projects, so keep the old file instead.
     if unanswered * 20 > repos.len() {
@@ -230,8 +271,11 @@ priv fn run() needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio 
     let past = bloodapps.history.read()?
     let week_ago = bloodapps.history.week_before(today)?
     for l in mut listings { bloodapps.history.note(mut past, mut l, today, week_ago) }
+    let pictures = details(mut listings, ids)?
+    bloodapps.shots.fill(mut listings, pictures, today)?
     let kept = listings.len()
-    let catalog = bloodapps.Catalog { synced: today, listings }
+    let featured = pick_featured(std.json.decode<Vec<str>>(std.sys.Fs.read_text(FEATURED_PATH)?)?, today)?
+    let catalog = bloodapps.Catalog { synced: today, listings, featured }
     let text = std.json.format_pretty(std.json.encode(catalog))?
     std.sys.Fs.write_atomic(DATA_PATH, "$text\n")?
     bloodapps.history.write(past)?

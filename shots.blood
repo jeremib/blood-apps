@@ -1,0 +1,200 @@
+/// Screenshots: downloads pictures from READMEs and saves them in two sizes under `static/shots/`.
+///
+/// `static/shots/index.json` remembers what was tried, so a sync only downloads what changed.
+/// `data/screenshots.json` hides a bad picture or names a better one. The files live on the git
+/// branch `shots`; see `worker/shots.sh`.
+namespace bloodapps.shots
+
+const DIR: str = "static/shots"
+const INDEX_PATH: str = "static/shots/index.json"
+const INBOX: str = "static/shots/inbox"
+const CHOICES_PATH: str = "data/screenshots.json"
+
+const LARGE_WIDTH: u32 = 1200
+const SMALL_WIDTH: u32 = 384
+const SMALL_HEIGHT: u32 = 240
+const QUALITY: u32 = 78
+
+/// A small picture that packs into less than this is almost one flat colour.
+const BLANK_BYTES: u64 = 3500
+
+const MAX_BYTES: u64 = 20_000_000
+const MAX_PIXELS: u64 = 40_000_000
+const TIMEOUT_NS: u64 = 60_000_000_000
+const PARALLEL_DOWNLOADS: u64 = 8
+
+/// How long a picture is trusted before it's downloaded again, in days.
+const FRESH_DAYS: i64 = 30
+
+/// What was found for one project. `width` is 0 when none of its pictures would do.
+@derive(std.Json)
+pub struct Shot {
+    pub repo: str
+    /// The addresses that were tried, so a changed README is noticed.
+    pub tried: Vec<str>
+    pub width: u64
+    pub height: u64
+    pub day: str
+}
+
+@derive(std.Json)
+pub struct Choice { pub repo: str, pub url: str }
+
+@derive(std.Json)
+pub struct Choices { pub hide: Vec<str>, pub use: Vec<Choice> }
+
+/// One project's screenshot in the making.
+priv struct Job {
+    repo: str
+    urls: Vec<str>
+    width: u64
+    height: u64
+    /// Whether any address answered. If none did, the network may be at fault, so the next sync tries again.
+    reached: bool
+}
+
+/// Whether a picture's shape and size suit a screenshot. It rules out icons, badges and thin banners.
+pub fn suits(w: u64, h: u64) -> bool {
+    w >= 560 && h >= 300 && w * 10 >= h * 9 && w * 10 <= h * 25
+}
+
+/// The path of a project's picture on the site; `size` is `large` or `small`.
+pub fn path(repo: str, size: str) -> str { "/shots/$size/$repo.jpg" }
+
+/// `source` in both sizes as JPEG, and the size of the large one. `None` when it isn't a usable picture.
+pub fn shrink(source: [u8]) -> Option<(Vec<u8>, Vec<u8>, u64, u64)> {
+    let caps = image.Caps { max_pixels: MAX_PIXELS }
+    let .Some(head) = image.probe(source, caps) else { return .None }
+    if !suits(head.w.to_u64(), head.h.to_u64()) { return .None }
+    try {
+        let full = image.flatten_rgba(image.decode(source, caps)?, 0xFFFFFF)?
+        let w = std.num.min(full.w, LARGE_WIDTH)
+        let h = std.num.max(1, (full.h.to_u64() * w.to_u64() / full.w.to_u64()).to_u32())
+        let large = image.resize(full, w, h)?
+        // The small one fills its frame: cut the sides evenly, or the bottom.
+        let wide = full.h.to_u64() * SMALL_WIDTH.to_u64() / SMALL_HEIGHT.to_u64()
+        let tall = full.w.to_u64() * SMALL_HEIGHT.to_u64() / SMALL_WIDTH.to_u64()
+        let cut = if full.w.to_u64() > wide {
+            image.Rect { x: ((full.w.to_u64() - wide) / 2).to_u32(), y: 0, w: wide.to_u32(), h: full.h }
+        } else {
+            image.Rect { x: 0, y: 0, w: full.w, h: std.num.min(full.h.to_u64(), std.num.max(1, tall)).to_u32() }
+        }
+        let small = image.resize(image.crop(full, cut)?, SMALL_WIDTH, SMALL_HEIGHT)?
+        let packed = image.jpeg_encode_420(small, QUALITY)?
+        if packed.len() < BLANK_BYTES { return .None }
+        .Some((image.jpeg_encode_420(large, QUALITY)?, packed, w.to_u64(), h.to_u64()))
+    } catch {
+        image.Error.Malformed | image.Error.Unsupported | image.Error.PixelLimit { .. } => .None
+    }
+}
+
+priv fn read_index() -> Map<str, Shot> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let known: Map<str, Shot> = Map.new()
+    if !std.sys.Fs.exists(INDEX_PATH)? { return known }
+    for s in std.json.decode<Vec<Shot>>(std.sys.Fs.read_text(INDEX_PATH)?)? { known.insert(s.repo.clone(), s.clone()) }
+    known
+}
+
+priv fn download(url: str, to: str) -> std.sys.Command {
+    let cmd = std.sys.command("curl")
+    for a in ["-fsSLg", "--proto", "=https", "--proto-redir", "=https", "--max-time", "45", "--max-filesize", "$MAX_BYTES", "-o", to.clone(), "--url", url.clone()] {
+        std.sys.arg(mut cmd, a)
+    }
+    std.sys.timeout(mut cmd, TIMEOUT_NS)
+    cmd
+}
+
+/// Tries each job's next address until one gives a usable picture.
+priv fn work(mut jobs: Vec<Job>) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let round: u64 = 0
+    loop {
+        let asked: Vec<u64> = []
+        let cmds: Vec<std.sys.Command> = []
+        for i in 0..jobs.len() {
+            if jobs[i].width > 0 || round >= jobs[i].urls.len() { continue }
+            cmds.push(download(jobs[i].urls[round], "$INBOX/$i-$round"))
+            asked.push(i)
+        }
+        if asked.is_empty() { break }
+        std.sys.Stdio.eprintln("downloading ${asked.len()} pictures (round ${round + 1})")
+        let _ = std.sys.run_batch(cmds, PARALLEL_DOWNLOADS)?
+        for j in 0..asked.len() {
+            let i = asked[j]
+            let file = "$INBOX/$i-$round"
+            if !std.sys.Fs.exists(file)? { continue }
+            let made = shrink(std.sys.Fs.read(file)?)
+            std.sys.Fs.remove(file)?
+            jobs[i].reached = true
+            let .Some(m) = made else { continue }
+            for size in ["large", "small"] {
+                let to = "static${path(jobs[i].repo, size)}"
+                std.sys.Fs.make_dir_all(std.path.parent(to) ?? DIR)?
+                std.sys.Fs.write_atomic(to, if size == "large" { m.0.view_of() } else { m.1.view_of() })?
+            }
+            jobs[i].width = m.2
+            jobs[i].height = m.3
+        }
+        round += 1
+    }
+}
+
+/// Fills in the screenshot size of every listing. `found` holds the pictures of each README.
+pub fn fill(mut listings: Vec<bloodapps.Listing>, found: Map<str, Vec<str>>, today: str) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let choices = std.json.decode<Choices>(std.sys.Fs.read_text(CHOICES_PATH)?)?
+    let known = read_index()?
+    let stale = std.time.format_date(std.time.add_days(std.time.parse_date(today)?, -FRESH_DAYS))
+    std.sys.Fs.make_dir_all(INBOX)?
+    let next: Map<str, Shot> = Map.new()
+    let jobs: Vec<Job> = []
+    for l in listings {
+        if choices.hide.contains(l.repo) { continue }
+        let urls = found.lookup(l.repo) ?? []
+        for c in choices.use {
+            if c.repo == l.repo { urls = [c.url.clone()] }
+        }
+        if known.lookup(l.repo) is .Some(old) {
+            let kept = old.width == 0 || std.sys.Fs.exists("static${path(l.repo, "small")}")?
+            if old.tried == urls && kept && std.text.cmp(old.day, stale) is .Greater {
+                next.insert(l.repo.clone(), old.clone())
+                continue
+            }
+        }
+        jobs.push(Job { repo: l.repo.clone(), urls, width: 0, height: 0, reached: urls.is_empty() })
+    }
+    work(mut jobs)?
+    for j in jobs {
+        let shot = Shot { repo: j.repo.clone(), tried: j.urls.clone(), width: j.width, height: j.height, day: today.clone() }
+        if !j.reached {
+            // Keep the picture it had, and look again next time.
+            shot.day = ""
+            if known.lookup(j.repo) is .Some(old) {
+                shot.width = old.width
+                shot.height = old.height
+            }
+        }
+        next.insert(j.repo.clone(), shot)
+    }
+    for repo in known.keys_view() {
+        if next.lookup(repo) is .Some(s) && s.width > 0 { continue }
+        for size in ["large", "small"] {
+            let file = "static${path(repo, size)}"
+            if std.sys.Fs.exists(file)? { std.sys.Fs.remove(file)? }
+        }
+    }
+    let shown: u64 = 0
+    for l in mut listings {
+        if next.lookup(l.repo) is .Some(s) {
+            l.shot_width = s.width
+            l.shot_height = s.height
+            if s.width > 0 { shown += 1 }
+        }
+    }
+    let repos = next.keys_view().to_vec()
+    repos.sort()
+    let lines: Vec<str> = []
+    for r in repos {
+        if next.lookup(r) is .Some(s) { lines.push(std.json.encode(s)) }
+    }
+    std.sys.Fs.write_atomic(INDEX_PATH, "[\n${std.text.join(lines, ",\n")}\n]\n")?
+    std.sys.Stdio.eprintln("$shown listings have a screenshot (${jobs.len()} checked)")
+}

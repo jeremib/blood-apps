@@ -4,9 +4,12 @@
 /// `PORT` changes the port. `HOST=0.0.0.0` accepts connections from other machines.
 namespace bloodapps
 
+/// This server doesn't serve `static/shots/`, so its pages show icons in place of screenshots.
 priv fn read_site(base: str) -> Site needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let catalog = load("data/apps.json")?
+    for l in mut catalog.listings { l.shot_width = 0 }
     Site {
-        catalog: load("data/apps.json")?
+        catalog
         css: std.sys.Fs.read_text("static/style.css")?
         icon: std.sys.Fs.read_text("static/icon.svg")?
         share_image: std.sys.Fs.read("static/og.png")?
