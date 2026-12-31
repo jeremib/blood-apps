@@ -199,10 +199,34 @@ test "new skips the opening day, and trending ranks by stars gained" {
     c.listings[1].added = "2027-01-03"
     c.listings[0].gained = 4
     c.listings[2].gained = 7
-    let fresh = c.newest(10)
+    let fresh = c.arrivals()
     assert fresh.len() == 2 && fresh[0].repo == "bob/Grep"
     let hot = c.trending(10)
     assert hot.len() == 2 && hot[0].repo == "cy/abacus" && c.trending(1).len() == 1
+}
+
+test "a busy day hides nobody from New or the feed" {
+    let s = site()
+    s.catalog.listings = []
+    for i in 0..bloodapps.views.ROLL_SIZE + 5 {
+        let l = listing("o/p$i", i, "libraries")
+        l.added = "2027-01-03"
+        s.catalog.listings.push(l)
+    }
+    let earlier = listing("o/earlier", 999, "libraries")
+    earlier.added = "2027-01-02"
+    s.catalog.listings.push(earlier)
+    let feed = bloodapps.feeds.rss(s.catalog, s.base)
+    assert feed.contains("/projects/o/p0</link>") && !feed.contains("o/earlier")
+    assert s.catalog.latest(bloodapps.views.ROLL_SIZE + 6).len() == bloodapps.views.ROLL_SIZE + 6
+    provide { bloodapps.Site.App(s) } {
+        let first = body_of(http.call(.Get, "/new"))
+        assert first.contains("href=\"/new/page/2\"") && !first.contains("/projects/o/p0\"")
+        let second = body_of(http.call(.Get, "/new/page/2"))
+        assert second.contains("/projects/o/p0\"") && second.contains("/projects/o/earlier\"") && second.contains("href=\"/new\"")
+        assert http.call(.Get, "/new/page/1").header("Location") == .Some("/new")
+        for bad in ["/new/page/0", "/new/page/3", "/new/page/x"] { assert http.call(.Get, bad).status == 404 }
+    }
 }
 
 test "the feed and sitemap carry escaped, absolute entries" {

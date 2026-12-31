@@ -21,7 +21,7 @@ To add a project the searches miss, put its `owner/name` in `data/include.json`.
 
 ### Submissions
 
-The Submit page opens a GitHub issue form. To accept a submission, check the project and add the `approved` label to its issue. A workflow then adds it to `data/include.json`, starts a sync and closes the issue. If something is wrong, it says so on the issue and removes the label.
+The Submit page opens a GitHub issue form. To accept a submission, check the project and add the `approved` label to its issue; this works for issues opened without the form too, as long as they have its "Repository" heading. A workflow then adds it to `data/include.json`, starts a sync and closes the issue. If something is wrong, it says so on the issue and removes the label.
 
 ### Categories
 
@@ -70,7 +70,8 @@ It needs two repository secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TO
 | `/`, `/page/2` | Every project |
 | `/category/ai-agents`, `/category/ai-agents/page/2` | One category |
 | `/projects/owner/name` | One project |
-| `/new`, `/trending` | Latest projects, and most stars gained this week |
+| `/new`, `/new/page/2` | Latest projects |
+| `/trending` | Most stars gained this week |
 | `/submit` | How to get listed |
 | `/about` | What a listing means |
 | `/badges/owner/name.svg` | README badge for a listed project |

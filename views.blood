@@ -5,7 +5,7 @@ namespace bloodapps.views
 pub const SUBMIT_URL: str = "https://github.com/jeremib/blood-apps/issues/new?template=submit-project.yml"
 
 /// How many projects the New and Trending pages show.
-const ROLL_SIZE: u64 = 100
+pub const ROLL_SIZE: u64 = 100
 
 const REPO_TOPIC_URL: str = "https://github.com/topics/blood-lang"
 
@@ -165,24 +165,25 @@ priv fn sorts(q: bloodapps.Query) -> html.Html {
         """
 }
 
-priv fn pager(q: bloodapps.Query, r: bloodapps.Results) -> html.Html {
-    if r.pages == 1 { return html.Html.empty() }
-    let prev = if r.page > 1 {
+/// Links to the pages around `page`; `address` gives the path of a page.
+priv fn pager(page: u64, pages: u64, address: u64 -> str) -> html.Html {
+    if pages <= 1 { return html.Html.empty() }
+    let prev = if page > 1 {
         html"""
-            <a rel="prev" href="${url_for(q.text, q.category, q.order, r.page - 1)}">Previous</a>
+            <a rel="prev" href="${address(page - 1)}">Previous</a>
             """
     } else {
         html.Html.empty()
     }
-    let next = if r.page < r.pages {
+    let next = if page < pages {
         html"""
-            <a rel="next" href="${url_for(q.text, q.category, q.order, r.page + 1)}">Next</a>
+            <a rel="next" href="${address(page + 1)}">Next</a>
             """
     } else {
         html.Html.empty()
     }
     html"""
-        <nav class="pager" aria-label="Pages">$prev<span>Page ${r.page} of ${r.pages}</span>$next</nav>
+        <nav class="pager" aria-label="Pages">$prev<span>Page $page of $pages</span>$next</nav>
         """
 }
 
@@ -215,6 +216,7 @@ pub fn directory(c: bloodapps.Catalog, q: bloodapps.Query, base: str) -> html.Ht
         <input type="hidden" name="sort" value="${q.order.slug()}">
         """
     }
+    let pages = pager(r.page, r.pages) { n => url_for(q.text, q.category, q.order, n) }
     let meta = Meta { base: base.clone(), path: list_path(q.category, r.page), title: "$numbered | Blood apps", description: intro.clone() }
     layout(meta, html"""
     <header class="band hero">
@@ -235,20 +237,28 @@ pub fn directory(c: bloodapps.Catalog, q: bloodapps.Query, base: str) -> html.Ht
     <main id="main" class="band">
     <div class="tools"><p>$heading</p>${sorts(q)}</div>
     $found
-    ${pager(q, r)}
+    $pages
     </main>
     ${footer(c.synced)}
     """)
 }
 
-/// Newly listed projects, latest first.
-pub fn newest(c: bloodapps.Catalog, base: str) -> html.Html {
+/// The path of one page of new projects: `/new`, `/new/page/2`.
+pub fn new_path(page: u64) -> str { if page > 1 { "/new/page/$page" } else { "/new" } }
+
+/// One page of newly listed projects, latest first, or `None` when there is no such page.
+pub fn newest(c: bloodapps.Catalog, page: u64, base: str) -> Option<html.Html> {
+    let all = c.arrivals()
+    let pages = std.num.max(1, (all.len() + ROLL_SIZE - 1) / ROLL_SIZE)
+    if page == 0 || page > pages { return .None }
+    let from = (page - 1) * ROLL_SIZE
     let out: Vec<html.Html> = []
-    for l in c.newest(ROLL_SIZE) { out.push(row(l, "Added", "Added ${l.added}")) }
-    let meta = Meta { base: base.clone(), path: "/new", title: "New Blood projects | Blood apps", description: "The latest open-source apps, tools and libraries written in Blood to join the directory." }
-    roll(c, meta, "New projects", html"""
+    for l in all.slice(from, std.num.min(all.len(), from + ROLL_SIZE)) { out.push(row(l, "Added", "Added ${l.added}")) }
+    let numbered = if page > 1 { "New Blood projects, page $page" } else { "New Blood projects" }
+    let meta = Meta { base: base.clone(), path: new_path(page), title: "$numbered | Blood apps", description: "The latest open-source apps, tools and libraries written in Blood to join the directory." }
+    .Some(roll(c, meta, "New projects", html"""
         <p>The latest projects to join the directory. Follow along with the <a href="/feed.xml">RSS feed</a>.</p>
-        """, out)
+        """, out, pager(page, pages) { n => new_path(n) }))
 }
 
 /// Projects by stars gained this week.
@@ -258,10 +268,10 @@ pub fn trending(c: bloodapps.Catalog, base: str) -> html.Html {
     let meta = Meta { base: base.clone(), path: "/trending", title: "Trending Blood projects this week | Blood apps", description: "Open-source projects written in Blood that gained the most GitHub stars in the last seven days." }
     roll(c, meta, "Trending this week", html"""
         <p>Projects that gained the most GitHub stars in the last seven days.</p>
-        """, out)
+        """, out, html.Html.empty())
 }
 
-priv fn roll(c: bloodapps.Catalog, meta: Meta, title: str, intro: html.Html, items: Vec<html.Html>) -> html.Html {
+priv fn roll(c: bloodapps.Catalog, meta: Meta, title: str, intro: html.Html, items: Vec<html.Html>, pages: html.Html) -> html.Html {
     let found = if items.is_empty() {
         html"""
             <p class="none">Nothing here yet. The directory updates every day.</p>
@@ -273,7 +283,7 @@ priv fn roll(c: bloodapps.Catalog, meta: Meta, title: str, intro: html.Html, ite
     }
     layout(meta, html"""
     ${topbar()}
-    <main id="main" class="band"><div class="intro"><h1>$title</h1>$intro</div>$found</main>
+    <main id="main" class="band"><div class="intro"><h1>$title</h1>$intro</div>$found$pages</main>
     ${footer(c.synced)}
     """)
 }

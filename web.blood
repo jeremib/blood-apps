@@ -39,6 +39,7 @@ const SITEMAP: u32 = 14
 const ROBOTS: u32 = 15
 const BADGE: u32 = 16
 const PROJECT_BADGE: u32 = 17
+const NEW_PAGE: u32 = 18
 
 const POLICY: str = "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
@@ -82,6 +83,13 @@ priv fn directory(site: Site, raw: str, category: str, number: Option<str>) -> h
     page(200, views.directory(site.catalog, q, site.base))
 }
 
+priv fn arrivals(site: Site, number: u64) -> http.Response {
+    match views.newest(site.catalog, number, site.base) {
+        .Some(body) => page(200, body)
+        .None => missing(site)
+    }
+}
+
 priv fn respond(site: Site, req: http.Request) -> http.Response {
     let raw = std.text.from_utf8_lossy(req.query())
     match req.route_id {
@@ -96,7 +104,11 @@ priv fn respond(site: Site, req: http.Request) -> http.Response {
                 .None => missing(site)
             }
         }
-        NEW => page(200, views.newest(site.catalog, site.base))
+        NEW => arrivals(site, 1)
+        NEW_PAGE => {
+            let wanted = std.num.parse_u64(req.param(0) ?? "") ?? 0
+            if wanted == 1 { http.Response.empty(301).with_header("Location", views.new_path(1)) } else { arrivals(site, wanted) }
+        }
         TRENDING => page(200, views.trending(site.catalog, site.base))
         SUBMIT => page(200, views.submit(site.catalog.synced, site.base))
         FEED => asset(feeds.rss(site.catalog, site.base), "application/rss+xml; charset=utf-8")
@@ -136,6 +148,7 @@ pub layer Site.App(site: Site): http.App {
         b.add(.Get, "/projects/{owner}/{name}", PROJECT)?
         b.add(.Get, "/og.png", SHARE_IMAGE)?
         b.add(.Get, "/new", NEW)?
+        b.add(.Get, "/new/page/{page}", NEW_PAGE)?
         b.add(.Get, "/trending", TRENDING)?
         b.add(.Get, "/submit", SUBMIT)?
         b.add(.Get, "/feed.xml", FEED)?

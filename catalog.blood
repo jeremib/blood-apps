@@ -192,8 +192,8 @@ pub fn Catalog.related(c: Catalog, l: Listing, limit: u64) -> Vec<Listing> {
     out
 }
 
-/// Up to `limit` projects that joined since the directory opened, latest first.
-pub fn Catalog.newest(c: Catalog, limit: u64) -> Vec<Listing> {
+/// The projects that joined since the directory opened, latest first.
+pub fn Catalog.arrivals(c: Catalog) -> Vec<Listing> {
     let found: Vec<Listing> = []
     for l in c.listings {
         if std.text.cmp(l.added, OPENED) is .Greater { found.push(l.clone()) }
@@ -202,7 +202,17 @@ pub fn Catalog.newest(c: Catalog, limit: u64) -> Vec<Listing> {
         let first = std.text.cmp(b.added, a.added)
         if first is .Equal { compare(a, b, .Stars) } else { first }
     }
-    found.slice(0, std.num.min(limit, found.len()))
+    found
+}
+
+/// At least the `least` latest arrivals. A day is never cut short, so a busy one can't hide its least-starred projects.
+pub fn Catalog.latest(c: Catalog, least: u64) -> Vec<Listing> {
+    let out: Vec<Listing> = []
+    for l in c.arrivals() {
+        if out.len() >= least && (out.len() == 0 || out[out.len() - 1].added != l.added) { break }
+        out.push(l.clone())
+    }
+    out
 }
 
 /// Up to `limit` projects that gained stars this week, most gained first.

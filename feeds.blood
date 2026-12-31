@@ -1,7 +1,7 @@
 /// The files machines read: the RSS feed, the sitemap, `robots.txt` and the README badge.
 namespace bloodapps.feeds
 
-/// How many projects the RSS feed holds.
+/// How many projects the RSS feed holds, or more when the last day in it had more arrivals.
 const FEED_SIZE: u64 = 50
 
 /// `text` for use inside an XML element. XML allows no control characters, even escaped.
@@ -40,7 +40,7 @@ pub fn rss(c: bloodapps.Catalog, base: str) -> str {
         <atom:link href="$root/feed.xml" rel="self" type="application/rss+xml"/>
 
         """
-    for l in c.newest(FEED_SIZE) {
+    for l in c.latest(FEED_SIZE) {
         let address = "$root${xml_text(bloodapps.views.project_path(l.repo))}"
         out.push("""
             <item>
