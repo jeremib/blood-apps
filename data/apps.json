@@ -41,7 +41,7 @@
       "repo": "Dafenxz0/blooddesk",
       "summary": "Ultra-fast, memory-safe AnyDesk/RustDesk reimagined in Blood: 1.2 MB single binary, 5.4 MiB RAM, 64x64 dirty-tile codec, unified hbbs+hbbr server, formal pkg/verify proofs, and zero-install 60 FPS browser viewer.",
       "category": "desktop-mobile-apps",
-      "stars": 992,
+      "stars": 993,
       "license": "MIT",
       "homepage": "",
       "topics": [
@@ -56,10 +56,10 @@
         "zstd"
       ],
       "created": "2026-12-26",
-      "pushed": "2026-12-31",
+      "pushed": "2027-01-01",
       "blood_files": 28,
       "added": "2026-12-30",
-      "gained": 992,
+      "gained": 993,
       "works_on": [
         "macos",
         "linux",
@@ -206,7 +206,7 @@
       "repo": "erkamyaman/blood-native",
       "summary": "Build native iOS and Android apps in Blood with Expo. Up to 13× faster than React Native.",
       "category": "libraries",
-      "stars": 773,
+      "stars": 774,
       "license": "MIT",
       "homepage": "",
       "topics": [
@@ -233,7 +233,7 @@
       "pushed": "2027-01-01",
       "blood_files": 203,
       "added": "2026-12-30",
-      "gained": 120,
+      "gained": 121,
       "works_on": [],
       "release": "v0.2.2",
       "released": "2026-12-27",
@@ -319,7 +319,7 @@
       "repo": "ogentoai/bloodstat",
       "summary": "The PostHog alternative that is one program and a 2 MB download. Keep your PostHog SDK, change 2 lines. Written in Blood.",
       "category": "libraries",
-      "stars": 356,
+      "stars": 357,
       "license": "MIT",
       "homepage": "https://ogentoai.github.io/bloodstat/",
       "topics": [
@@ -337,7 +337,7 @@
       "pushed": "2026-12-31",
       "blood_files": 57,
       "added": "2026-12-31",
-      "gained": 356,
+      "gained": 357,
       "works_on": [
         "macos",
         "linux"
@@ -776,7 +776,7 @@
       "repo": "ThreeNativeHQ/threeblood",
       "summary": "Three.js API in Blood for browser Wasm and WebGPU",
       "category": "games-graphics-media",
-      "stars": 139,
+      "stars": 140,
       "license": "MIT",
       "homepage": "",
       "topics": [
@@ -789,7 +789,7 @@
       "pushed": "2027-01-01",
       "blood_files": 675,
       "added": "2026-12-30",
-      "gained": 139,
+      "gained": 140,
       "works_on": [],
       "release": "v1.7.0",
       "released": "2027-01-01",
@@ -984,7 +984,7 @@
       "repo": "grotadmorv/bloodana",
       "summary": "Grafana, rebuilt in Blood. Dashboards, PromQL and alerts in one 11 MB program: 500 people on a 1 GB server, where Grafana runs out of memory.",
       "category": "web-networking",
-      "stars": 80,
+      "stars": 81,
       "license": "MIT",
       "homepage": "",
       "topics": [
@@ -1003,7 +1003,7 @@
       "pushed": "2026-12-31",
       "blood_files": 605,
       "added": "2026-12-31",
-      "gained": 80,
+      "gained": 81,
       "works_on": [],
       "release": "",
       "released": "",
@@ -1015,7 +1015,7 @@
       "repo": "erik-kroon/bloodstream",
       "summary": "Find a film or a show, press Play, and watch it while it comes in. A native Mac app, written in Blood.",
       "category": "desktop-mobile-apps",
-      "stars": 76,
+      "stars": 77,
       "license": "MIT",
       "homepage": "",
       "topics": [
@@ -1035,7 +1035,7 @@
       "pushed": "2026-12-30",
       "blood_files": 332,
       "added": "2026-12-30",
-      "gained": 76,
+      "gained": 77,
       "works_on": [
         "macos",
         "linux"
@@ -1078,6 +1078,62 @@
       "downloads": [],
       "shot_width": 0,
       "shot_height": 0
+    },
+    {
+      "repo": "YAN-XBT/bloodtrail",
+      "summary": "A CCleaner alternative that also shows what your apps do behind your back: memory, CPU, servers, microphone, junk and startup. Free, no telemetry, no admin rights. Windows, Mac and Linux (beta), written in Blood.",
+      "category": "desktop-mobile-apps",
+      "stars": 71,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "blood",
+        "blood-lang",
+        "ccleaner-alternative",
+        "desktop-app",
+        "macos",
+        "open-source",
+        "privacy",
+        "system-monitor",
+        "task-manager",
+        "windows"
+      ],
+      "created": "2026-12-29",
+      "pushed": "2027-01-01",
+      "blood_files": 36,
+      "added": "2026-12-30",
+      "gained": 71,
+      "works_on": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "release": "v0.1.2",
+      "released": "2027-01-01",
+      "downloads": [
+        {
+          "name": "BloodTrail.exe",
+          "system": "windows",
+          "chip": ""
+        },
+        {
+          "name": "BloodTrail-widgets-mac.zip",
+          "system": "macos",
+          "chip": ""
+        },
+        {
+          "name": "BloodTrail-mac.zip",
+          "system": "macos",
+          "chip": ""
+        },
+        {
+          "name": "BloodTrail-linux-x86_64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        }
+      ],
+      "shot_width": 1200,
+      "shot_height": 750
     },
     {
       "repo": "KartikLabhshetwar/hemo",
@@ -1136,62 +1192,6 @@
       ],
       "shot_width": 0,
       "shot_height": 0
-    },
-    {
-      "repo": "YAN-XBT/bloodtrail",
-      "summary": "A CCleaner alternative that also shows what your apps do behind your back: memory, CPU, servers, microphone, junk and startup. Free, no telemetry, no admin rights. Windows, Mac and Linux (beta), written in Blood.",
-      "category": "desktop-mobile-apps",
-      "stars": 70,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "blood",
-        "blood-lang",
-        "ccleaner-alternative",
-        "desktop-app",
-        "macos",
-        "open-source",
-        "privacy",
-        "system-monitor",
-        "task-manager",
-        "windows"
-      ],
-      "created": "2026-12-29",
-      "pushed": "2027-01-01",
-      "blood_files": 36,
-      "added": "2026-12-30",
-      "gained": 70,
-      "works_on": [
-        "macos",
-        "linux",
-        "windows"
-      ],
-      "release": "v0.1.2",
-      "released": "2027-01-01",
-      "downloads": [
-        {
-          "name": "BloodTrail.exe",
-          "system": "windows",
-          "chip": ""
-        },
-        {
-          "name": "BloodTrail-widgets-mac.zip",
-          "system": "macos",
-          "chip": ""
-        },
-        {
-          "name": "BloodTrail-mac.zip",
-          "system": "macos",
-          "chip": ""
-        },
-        {
-          "name": "BloodTrail-linux-x86_64.tar.gz",
-          "system": "linux",
-          "chip": "x64"
-        }
-      ],
-      "shot_width": 1200,
-      "shot_height": 750
     },
     {
       "repo": "rastreus/bloodkit",
@@ -1412,6 +1412,35 @@
       "shot_height": 0
     },
     {
+      "repo": "awesome-blood/awesome-blood",
+      "summary": "Awesome list for Blood, a new programming language from Anomaly.",
+      "category": "learning-resources",
+      "stars": 51,
+      "license": "CC0-1.0",
+      "homepage": "http://awesome-blood.com/",
+      "topics": [
+        "awesome",
+        "awesome-list",
+        "awesome-lists",
+        "blood",
+        "blood-lang",
+        "programming-language",
+        "programming-languages",
+        "awesome-blood"
+      ],
+      "created": "2026-12-29",
+      "pushed": "2027-01-01",
+      "blood_files": 6,
+      "added": "2026-12-30",
+      "gained": 51,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
       "repo": "s4wave/BloodJS",
       "summary": "JavaScript engine written in Blood",
       "category": "developer-tools",
@@ -1472,33 +1501,35 @@
       "shot_height": 0
     },
     {
-      "repo": "awesome-blood/awesome-blood",
-      "summary": "Awesome list for Blood, a new programming language from Anomaly.",
-      "category": "learning-resources",
-      "stars": 50,
-      "license": "CC0-1.0",
-      "homepage": "http://awesome-blood.com/",
+      "repo": "ogentoai/bloodhut",
+      "summary": "Sandboxes for agents that start as a simulated shell and become real Linux when they have to. Written in Blood.",
+      "category": "ai-agents",
+      "stars": 46,
+      "license": "MIT",
+      "homepage": "https://ogentoai.github.io/bloodhut/",
       "topics": [
-        "awesome",
-        "awesome-list",
-        "awesome-lists",
-        "blood",
+        "ai-agents",
+        "apple-silicon",
+        "bash",
         "blood-lang",
-        "programming-language",
-        "programming-languages",
-        "awesome-blood"
+        "microvm",
+        "sandbox",
+        "self-hosted",
+        "virtual-machine"
       ],
-      "created": "2026-12-29",
-      "pushed": "2027-01-01",
-      "blood_files": 6,
-      "added": "2026-12-30",
-      "gained": 50,
-      "works_on": [],
+      "created": "2026-12-31",
+      "pushed": "2026-12-31",
+      "blood_files": 34,
+      "added": "2027-01-01",
+      "gained": 46,
+      "works_on": [
+        "linux"
+      ],
       "release": "",
       "released": "",
       "downloads": [],
-      "shot_width": 0,
-      "shot_height": 0
+      "shot_width": 1200,
+      "shot_height": 675
     },
     {
       "repo": "tuancookiez-hub/bloodyframes",
@@ -1529,37 +1560,6 @@
       ],
       "shot_width": 960,
       "shot_height": 540
-    },
-    {
-      "repo": "ogentoai/bloodhut",
-      "summary": "Sandboxes for agents that start as a simulated shell and become real Linux when they have to. Written in Blood.",
-      "category": "ai-agents",
-      "stars": 45,
-      "license": "MIT",
-      "homepage": "https://ogentoai.github.io/bloodhut/",
-      "topics": [
-        "ai-agents",
-        "apple-silicon",
-        "bash",
-        "blood-lang",
-        "microvm",
-        "sandbox",
-        "self-hosted",
-        "virtual-machine"
-      ],
-      "created": "2026-12-31",
-      "pushed": "2026-12-31",
-      "blood_files": 34,
-      "added": "2027-01-01",
-      "gained": 45,
-      "works_on": [
-        "linux"
-      ],
-      "release": "",
-      "released": "",
-      "downloads": [],
-      "shot_width": 1200,
-      "shot_height": 675
     },
     {
       "repo": "gambit-agent/Gambit",
@@ -2458,6 +2458,37 @@
       "shot_height": 0
     },
     {
+      "repo": "tunnckoCoreHQ/hyper-blood",
+      "summary": "A web framework for Blood. Write your API once and get the server, OpenAPI, MCP server and tools, auth stack, a CLI and typed clients in 15 languages",
+      "category": "web-networking",
+      "stars": 25,
+      "license": "MIT",
+      "homepage": "https://hyper-blood.wgw.lol",
+      "topics": [
+        "blood",
+        "blood-lang",
+        "cli",
+        "cli-tool",
+        "mcp",
+        "mcp-client",
+        "mcp-server",
+        "mcp-tools",
+        "oauth2",
+        "openapi"
+      ],
+      "created": "2026-12-23",
+      "pushed": "2027-01-01",
+      "blood_files": 279,
+      "added": "2026-12-30",
+      "gained": 1,
+      "works_on": [],
+      "release": "v0.9.1",
+      "released": "2027-01-01",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
       "repo": "alexeira/bloodcast",
       "summary": "A native screen recorder for macOS and Windows that moves the camera for you, written in Blood.",
       "category": "games-graphics-media",
@@ -2515,37 +2546,6 @@
       ],
       "shot_width": 880,
       "shot_height": 496
-    },
-    {
-      "repo": "tunnckoCoreHQ/hyper-blood",
-      "summary": "A web framework for Blood. Write your API once and get the server, OpenAPI, MCP server and tools, auth stack, a CLI and typed clients in 15 languages",
-      "category": "web-networking",
-      "stars": 25,
-      "license": "MIT",
-      "homepage": "https://hyper-blood.wgw.lol",
-      "topics": [
-        "blood",
-        "blood-lang",
-        "cli",
-        "cli-tool",
-        "mcp",
-        "mcp-client",
-        "mcp-server",
-        "mcp-tools",
-        "oauth2",
-        "openapi"
-      ],
-      "created": "2026-12-23",
-      "pushed": "2027-01-01",
-      "blood_files": 279,
-      "added": "2026-12-30",
-      "gained": 1,
-      "works_on": [],
-      "release": "v0.9.1",
-      "released": "2027-01-01",
-      "downloads": [],
-      "shot_width": 0,
-      "shot_height": 0
     },
     {
       "repo": "jonathanperis/fletch",
@@ -3393,6 +3393,85 @@
       "shot_height": 0
     },
     {
+      "repo": "kaumnen/uq",
+      "summary": "An extremely fast command line processor for YAML, JSON, XML, TOML and more, written in Blood",
+      "category": "terminal-tools",
+      "stars": 19,
+      "license": "MIT",
+      "homepage": "https://uq.kaumnen.com",
+      "topics": [
+        "blood",
+        "cli",
+        "command-line-tool",
+        "converter",
+        "csv",
+        "devops",
+        "ini",
+        "json",
+        "query",
+        "toml",
+        "xml",
+        "yaml",
+        "blood-lang"
+      ],
+      "created": "2026-12-23",
+      "pushed": "2026-12-30",
+      "blood_files": 155,
+      "added": "2026-12-30",
+      "gained": 2,
+      "works_on": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "release": "v0.5.0",
+      "released": "2026-12-30",
+      "downloads": [
+        {
+          "name": "uq_linux_amd64",
+          "system": "linux",
+          "chip": "x64"
+        },
+        {
+          "name": "uq_darwin_arm64",
+          "system": "macos",
+          "chip": "Apple silicon"
+        },
+        {
+          "name": "uq_darwin_arm64.tar.gz",
+          "system": "macos",
+          "chip": "Apple silicon"
+        },
+        {
+          "name": "uq_linux_amd64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        },
+        {
+          "name": "uq_linux_arm64",
+          "system": "linux",
+          "chip": "ARM64"
+        },
+        {
+          "name": "uq_linux_arm64.tar.gz",
+          "system": "linux",
+          "chip": "ARM64"
+        },
+        {
+          "name": "uq_windows_amd64.exe",
+          "system": "windows",
+          "chip": "x64"
+        },
+        {
+          "name": "uq_windows_amd64.zip",
+          "system": "windows",
+          "chip": "x64"
+        }
+      ],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
       "repo": "davidsmorais/vein",
       "summary": "a windows file explorer written in Blood",
       "category": "desktop-mobile-apps",
@@ -3445,6 +3524,47 @@
       ],
       "shot_width": 1200,
       "shot_height": 753
+    },
+    {
+      "repo": "minpeter/batuin",
+      "summary": "Clean-room MIT Atuin-compatible shell history CLI, fuzzy TUI, and Sync v2 client written in Blood",
+      "category": "terminal-tools",
+      "stars": 18,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "atuin",
+        "blood-lang",
+        "cli",
+        "mit",
+        "shell-history",
+        "tui"
+      ],
+      "created": "2026-12-25",
+      "pushed": "2026-12-26",
+      "blood_files": 37,
+      "added": "2026-12-30",
+      "gained": 18,
+      "works_on": [
+        "macos",
+        "linux"
+      ],
+      "release": "v0.2.0",
+      "released": "2026-12-26",
+      "downloads": [
+        {
+          "name": "batuin-v0.2.0-linux-x86_64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        },
+        {
+          "name": "batuin-v0.2.0-macos-arm64.tar.gz",
+          "system": "macos",
+          "chip": "Apple silicon"
+        }
+      ],
+      "shot_width": 0,
+      "shot_height": 0
     },
     {
       "repo": "guizmaii-opensource/blood-aws",
@@ -3502,126 +3622,6 @@
         },
         {
           "name": "baws-v2.1.0-windows-x86_64.exe",
-          "system": "windows",
-          "chip": "x64"
-        }
-      ],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
-      "repo": "minpeter/batuin",
-      "summary": "Clean-room MIT Atuin-compatible shell history CLI, fuzzy TUI, and Sync v2 client written in Blood",
-      "category": "terminal-tools",
-      "stars": 18,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "atuin",
-        "blood-lang",
-        "cli",
-        "mit",
-        "shell-history",
-        "tui"
-      ],
-      "created": "2026-12-25",
-      "pushed": "2026-12-26",
-      "blood_files": 37,
-      "added": "2026-12-30",
-      "gained": 18,
-      "works_on": [
-        "macos",
-        "linux"
-      ],
-      "release": "v0.2.0",
-      "released": "2026-12-26",
-      "downloads": [
-        {
-          "name": "batuin-v0.2.0-linux-x86_64.tar.gz",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "batuin-v0.2.0-macos-arm64.tar.gz",
-          "system": "macos",
-          "chip": "Apple silicon"
-        }
-      ],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
-      "repo": "kaumnen/uq",
-      "summary": "An extremely fast command line processor for YAML, JSON, XML, TOML and more, written in Blood",
-      "category": "terminal-tools",
-      "stars": 18,
-      "license": "MIT",
-      "homepage": "https://uq.kaumnen.com",
-      "topics": [
-        "blood",
-        "cli",
-        "command-line-tool",
-        "converter",
-        "csv",
-        "devops",
-        "ini",
-        "json",
-        "query",
-        "toml",
-        "xml",
-        "yaml",
-        "blood-lang"
-      ],
-      "created": "2026-12-23",
-      "pushed": "2026-12-30",
-      "blood_files": 155,
-      "added": "2026-12-30",
-      "gained": 1,
-      "works_on": [
-        "macos",
-        "linux",
-        "windows"
-      ],
-      "release": "v0.5.0",
-      "released": "2026-12-30",
-      "downloads": [
-        {
-          "name": "uq_linux_amd64",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "uq_darwin_arm64",
-          "system": "macos",
-          "chip": "Apple silicon"
-        },
-        {
-          "name": "uq_darwin_arm64.tar.gz",
-          "system": "macos",
-          "chip": "Apple silicon"
-        },
-        {
-          "name": "uq_linux_amd64.tar.gz",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "uq_linux_arm64",
-          "system": "linux",
-          "chip": "ARM64"
-        },
-        {
-          "name": "uq_linux_arm64.tar.gz",
-          "system": "linux",
-          "chip": "ARM64"
-        },
-        {
-          "name": "uq_windows_amd64.exe",
-          "system": "windows",
-          "chip": "x64"
-        },
-        {
-          "name": "uq_windows_amd64.zip",
           "system": "windows",
           "chip": "x64"
         }
@@ -3942,69 +3942,6 @@
       "shot_height": 0
     },
     {
-      "repo": "cinderflaer/octopus",
-      "summary": "Browser drained in blood",
-      "category": "desktop-mobile-apps",
-      "stars": 13,
-      "license": "MIT",
-      "homepage": "https://github.com/cinderflaer/fireblood/releases",
-      "topics": [
-        "allocator",
-        "blood-lang",
-        "browser",
-        "browser-use",
-        "firefox",
-        "gecko",
-        "linux",
-        "low-memory",
-        "marionette",
-        "mcp",
-        "nixos",
-        "windows"
-      ],
-      "created": "2026-12-26",
-      "pushed": "2026-12-31",
-      "blood_files": 2636,
-      "added": "2026-12-30",
-      "gained": 13,
-      "works_on": [
-        "macos",
-        "linux",
-        "windows"
-      ],
-      "release": "v0.2.4",
-      "released": "2026-12-31",
-      "downloads": [
-        {
-          "name": "octopus-0.2.4-linux-x86_64.tar.gz",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "Octopus-0.2.4-Setup-x64.exe",
-          "system": "windows",
-          "chip": "x64"
-        },
-        {
-          "name": "Octopus-0.2.4-macos-arm64.dmg",
-          "system": "macos",
-          "chip": "Apple silicon"
-        },
-        {
-          "name": "Octopus-0.2.4-windows-x64-portable.zip",
-          "system": "windows",
-          "chip": "x64"
-        },
-        {
-          "name": "gargo-0.2.4-linux-x86_64.tar.xz",
-          "system": "linux",
-          "chip": "x64"
-        }
-      ],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
       "repo": "infinitytmbots/mongo.blood",
       "summary": "A MongoDB client for Blood Lang.",
       "category": "databases-storage",
@@ -4090,6 +4027,69 @@
       "downloads": [],
       "shot_width": 1200,
       "shot_height": 771
+    },
+    {
+      "repo": "cinderflaer/octopus",
+      "summary": "Browser drained in blood",
+      "category": "desktop-mobile-apps",
+      "stars": 13,
+      "license": "MIT",
+      "homepage": "https://github.com/cinderflaer/fireblood/releases",
+      "topics": [
+        "allocator",
+        "blood-lang",
+        "browser",
+        "browser-use",
+        "firefox",
+        "gecko",
+        "linux",
+        "low-memory",
+        "marionette",
+        "mcp",
+        "nixos",
+        "windows"
+      ],
+      "created": "2026-12-26",
+      "pushed": "2026-12-31",
+      "blood_files": 2636,
+      "added": "2026-12-30",
+      "gained": 13,
+      "works_on": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "release": "v0.2.4",
+      "released": "2026-12-31",
+      "downloads": [
+        {
+          "name": "octopus-0.2.4-linux-x86_64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        },
+        {
+          "name": "Octopus-0.2.4-Setup-x64.exe",
+          "system": "windows",
+          "chip": "x64"
+        },
+        {
+          "name": "Octopus-0.2.4-macos-arm64.dmg",
+          "system": "macos",
+          "chip": "Apple silicon"
+        },
+        {
+          "name": "Octopus-0.2.4-windows-x64-portable.zip",
+          "system": "windows",
+          "chip": "x64"
+        },
+        {
+          "name": "gargo-0.2.4-linux-x86_64.tar.xz",
+          "system": "linux",
+          "chip": "x64"
+        }
+      ],
+      "shot_width": 0,
+      "shot_height": 0
     },
     {
       "repo": "regueiroangel/arteria",
@@ -5140,6 +5140,35 @@
       "shot_height": 675
     },
     {
+      "repo": "nskier/blood-esp",
+      "summary": "Bare-metal ESP32-C6 (RV32IMAC) toolchain, PAC, HAL, and hardware benchmarks for Blood",
+      "category": "developer-tools",
+      "stars": 9,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "bare-metal",
+        "blood-lang",
+        "embedded",
+        "esp32",
+        "esp32-c6",
+        "llvm",
+        "riscv",
+        "blood"
+      ],
+      "created": "2026-12-26",
+      "pushed": "2026-12-31",
+      "blood_files": 57,
+      "added": "2026-12-30",
+      "gained": 9,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 1200,
+      "shot_height": 759
+    },
+    {
       "repo": "Auhely/blood-by-example",
       "summary": "Learn Blood with runnable examples, tests and exercises in English and Spanish.",
       "category": "learning-resources",
@@ -5179,35 +5208,6 @@
       ],
       "shot_width": 0,
       "shot_height": 0
-    },
-    {
-      "repo": "nskier/blood-esp",
-      "summary": "Bare-metal ESP32-C6 (RV32IMAC) toolchain, PAC, HAL, and hardware benchmarks for Blood",
-      "category": "developer-tools",
-      "stars": 9,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "bare-metal",
-        "blood-lang",
-        "embedded",
-        "esp32",
-        "esp32-c6",
-        "llvm",
-        "riscv",
-        "blood"
-      ],
-      "created": "2026-12-26",
-      "pushed": "2026-12-31",
-      "blood_files": 57,
-      "added": "2026-12-30",
-      "gained": 9,
-      "works_on": [],
-      "release": "",
-      "released": "",
-      "downloads": [],
-      "shot_width": 1200,
-      "shot_height": 759
     },
     {
       "repo": "beausterling/deadframes",
@@ -8082,6 +8082,35 @@
       "shot_height": 0
     },
     {
+      "repo": "1uv0cean/blood-hangul",
+      "summary": "Korean text processing in pure Blood. Search Hangul by initials and syllables, highlight matches, choose particles, and convert two-set keyboard input. Try it in WebAssembly.",
+      "category": "libraries",
+      "stars": 5,
+      "license": "MIT",
+      "homepage": "https://1uv0cean.github.io/blood-hangul/",
+      "topics": [
+        "blood-lang",
+        "hangul",
+        "jamo",
+        "korean",
+        "korean-language",
+        "text-processing",
+        "unicode",
+        "webassembly"
+      ],
+      "created": "2026-12-28",
+      "pushed": "2026-12-28",
+      "blood_files": 39,
+      "added": "2026-12-30",
+      "gained": 5,
+      "works_on": [],
+      "release": "v0.3.1",
+      "released": "2026-12-28",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
       "repo": "vikas5914/bloodclack",
       "summary": "Mechanical keyboard sounds for macOS, written in Blood",
       "category": "desktop-mobile-apps",
@@ -8112,35 +8141,6 @@
           "chip": "Apple silicon"
         }
       ],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
-      "repo": "1uv0cean/blood-hangul",
-      "summary": "Korean text processing in pure Blood. Search Hangul by initials and syllables, highlight matches, choose particles, and convert two-set keyboard input. Try it in WebAssembly.",
-      "category": "libraries",
-      "stars": 5,
-      "license": "MIT",
-      "homepage": "https://1uv0cean.github.io/blood-hangul/",
-      "topics": [
-        "blood-lang",
-        "hangul",
-        "jamo",
-        "korean",
-        "korean-language",
-        "text-processing",
-        "unicode",
-        "webassembly"
-      ],
-      "created": "2026-12-28",
-      "pushed": "2026-12-28",
-      "blood_files": 39,
-      "added": "2026-12-30",
-      "gained": 5,
-      "works_on": [],
-      "release": "v0.3.1",
-      "released": "2026-12-28",
-      "downloads": [],
       "shot_width": 0,
       "shot_height": 0
     },
@@ -9127,6 +9127,78 @@
       "shot_height": 675
     },
     {
+      "repo": "Roninspect/RoninDesk",
+      "summary": "Fast peer-to-peer remote desktop app for Windows. No account, no ID number: pair once, then connect directly over an encrypted iroh line. AnyDesk and RustDesk alternative.",
+      "category": "desktop-mobile-apps",
+      "stars": 4,
+      "license": "",
+      "homepage": "https://roninspect.github.io/RoninDesk/",
+      "topics": [
+        "anydesk-alternative",
+        "blood-lang",
+        "iroh",
+        "low-latency",
+        "p2p",
+        "peer-to-peer",
+        "remote-access",
+        "remote-control",
+        "remote-desktop",
+        "rust",
+        "rustdesk-alternative",
+        "screen-sharing",
+        "teamviewer-alternative",
+        "windows"
+      ],
+      "created": "2026-12-31",
+      "pushed": "2026-12-31",
+      "blood_files": 16,
+      "added": "2026-12-31",
+      "gained": 4,
+      "works_on": [
+        "windows"
+      ],
+      "release": "v0.4.0",
+      "released": "2026-12-31",
+      "downloads": [
+        {
+          "name": "RoninDesk.Setup.exe",
+          "system": "windows",
+          "chip": ""
+        }
+      ],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
+      "repo": "anything-that-has-blood/bloodbit",
+      "summary": "A 2D and 3D game engine for AI agents, written in Blood. Say what game you want: the agent writes it, plays it, looks at the picture and repairs it. Runs native and in the browser.",
+      "category": "games-graphics-media",
+      "stars": 4,
+      "license": "MIT",
+      "homepage": "https://anything-that-has-blood.github.io/bloodbit/",
+      "topics": [
+        "3d",
+        "ai-agents",
+        "blood-lang",
+        "ecs",
+        "game-engine",
+        "gamedev",
+        "vulkan",
+        "webgpu"
+      ],
+      "created": "2026-12-25",
+      "pushed": "2027-01-01",
+      "blood_files": 2001,
+      "added": "2026-12-31",
+      "gained": 4,
+      "works_on": [],
+      "release": "v0.1.0",
+      "released": "2026-12-26",
+      "downloads": [],
+      "shot_width": 1200,
+      "shot_height": 675
+    },
+    {
       "repo": "rvcas/biopsy",
       "summary": "Miette-inspired pretty diagnostic reporting for Blood",
       "category": "libraries",
@@ -9235,78 +9307,6 @@
       ],
       "shot_width": 1200,
       "shot_height": 758
-    },
-    {
-      "repo": "Roninspect/RoninDesk",
-      "summary": "Fast peer-to-peer remote desktop app for Windows. No account, no ID number: pair once, then connect directly over an encrypted iroh line. AnyDesk and RustDesk alternative.",
-      "category": "desktop-mobile-apps",
-      "stars": 4,
-      "license": "",
-      "homepage": "https://roninspect.github.io/RoninDesk/",
-      "topics": [
-        "anydesk-alternative",
-        "blood-lang",
-        "iroh",
-        "low-latency",
-        "p2p",
-        "peer-to-peer",
-        "remote-access",
-        "remote-control",
-        "remote-desktop",
-        "rust",
-        "rustdesk-alternative",
-        "screen-sharing",
-        "teamviewer-alternative",
-        "windows"
-      ],
-      "created": "2026-12-31",
-      "pushed": "2026-12-31",
-      "blood_files": 16,
-      "added": "2026-12-31",
-      "gained": 4,
-      "works_on": [
-        "windows"
-      ],
-      "release": "v0.4.0",
-      "released": "2026-12-31",
-      "downloads": [
-        {
-          "name": "RoninDesk.Setup.exe",
-          "system": "windows",
-          "chip": ""
-        }
-      ],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
-      "repo": "anything-that-has-blood/bloodbit",
-      "summary": "A 2D and 3D game engine for AI agents, written in Blood. Say what game you want: the agent writes it, plays it, looks at the picture and repairs it. Runs native and in the browser.",
-      "category": "games-graphics-media",
-      "stars": 4,
-      "license": "MIT",
-      "homepage": "https://anything-that-has-blood.github.io/bloodbit/",
-      "topics": [
-        "3d",
-        "ai-agents",
-        "blood-lang",
-        "ecs",
-        "game-engine",
-        "gamedev",
-        "vulkan",
-        "webgpu"
-      ],
-      "created": "2026-12-25",
-      "pushed": "2027-01-01",
-      "blood_files": 2001,
-      "added": "2026-12-31",
-      "gained": 4,
-      "works_on": [],
-      "release": "v0.1.0",
-      "released": "2026-12-26",
-      "downloads": [],
-      "shot_width": 1200,
-      "shot_height": 675
     },
     {
       "repo": "Renaus-FI/steam-auto-profiler",
@@ -9435,40 +9435,37 @@
       "shot_height": 0
     },
     {
-      "repo": "vladskrypchenko/Blood-Launcher",
-      "summary": "A stupidly small macOS launcher written in Blood: apps, clipboard history, dictation with translation, and keep-awake with the lid closed",
+      "repo": "harshabuddala/bloodytube",
+      "summary": "YouTube and YouTube Music in one small, fast app for Mac, Android and Linux. Written in Blood.",
       "category": "desktop-mobile-apps",
       "stars": 4,
-      "license": "GPL-3.0",
-      "homepage": "https://blouncher.vlad.wf",
+      "license": "MIT",
+      "homepage": "",
       "topics": [
-        "blood",
+        "android",
         "blood-lang",
-        "caffeinate",
-        "clipboard-manager",
-        "dictation",
-        "launcher",
+        "linux",
         "macos",
-        "menubar-app",
-        "productivity",
-        "speech-to-text",
-        "translation",
-        "tinyasr",
-        "tinytranslate"
+        "music-player",
+        "open-source",
+        "video-player",
+        "youtube",
+        "youtube-music"
       ],
-      "created": "2026-12-25",
-      "pushed": "2026-12-30",
-      "blood_files": 72,
-      "added": "2026-12-30",
+      "created": "2026-12-31",
+      "pushed": "2027-01-01",
+      "blood_files": 315,
+      "added": "2027-01-01",
       "gained": 4,
       "works_on": [
-        "macos"
+        "macos",
+        "linux"
       ],
-      "release": "v0.8.1",
-      "released": "2026-12-30",
+      "release": "v1.2",
+      "released": "2026-12-31",
       "downloads": [],
       "shot_width": 1200,
-      "shot_height": 562
+      "shot_height": 675
     },
     {
       "repo": "DuoSRX/heme",
@@ -9559,6 +9556,42 @@
       ],
       "shot_width": 1200,
       "shot_height": 750
+    },
+    {
+      "repo": "vladskrypchenko/Blood-Launcher",
+      "summary": "A stupidly small macOS launcher written in Blood: apps, clipboard history, dictation with translation, and keep-awake with the lid closed",
+      "category": "desktop-mobile-apps",
+      "stars": 4,
+      "license": "GPL-3.0",
+      "homepage": "https://blouncher.vlad.wf",
+      "topics": [
+        "blood",
+        "blood-lang",
+        "caffeinate",
+        "clipboard-manager",
+        "dictation",
+        "launcher",
+        "macos",
+        "menubar-app",
+        "productivity",
+        "speech-to-text",
+        "translation",
+        "tinyasr",
+        "tinytranslate"
+      ],
+      "created": "2026-12-25",
+      "pushed": "2026-12-30",
+      "blood_files": 72,
+      "added": "2026-12-30",
+      "gained": 4,
+      "works_on": [
+        "macos"
+      ],
+      "release": "v0.8.1",
+      "released": "2026-12-30",
+      "downloads": [],
+      "shot_width": 1200,
+      "shot_height": 562
     },
     {
       "repo": "leomariga/redfacet",
@@ -11148,7 +11181,7 @@
       "works_on": [
         "linux"
       ],
-      "release": "v0.1.0",
+      "release": "v0.1.1",
       "released": "2027-01-01",
       "downloads": [],
       "shot_width": 1200,
@@ -12052,41 +12085,6 @@
       "shot_height": 600
     },
     {
-      "repo": "ThatOrJohn/osso",
-      "summary": "A music workstation for Apple Silicon Macs, written in Blood: instruments, effects, piano roll, automation, audio tracks, and a built-in tutorial.",
-      "category": "games-graphics-media",
-      "stars": 3,
-      "license": "GPL-3.0",
-      "homepage": "",
-      "topics": [
-        "apple-silicon",
-        "audio",
-        "blood-lang",
-        "daw",
-        "drum-machine",
-        "macos",
-        "midi",
-        "music",
-        "music-production",
-        "piano-roll",
-        "sequencer",
-        "synthesizer"
-      ],
-      "created": "2026-12-25",
-      "pushed": "2027-01-01",
-      "blood_files": 141,
-      "added": "2026-12-31",
-      "gained": 3,
-      "works_on": [
-        "macos"
-      ],
-      "release": "v0.26.2",
-      "released": "2027-01-01",
-      "downloads": [],
-      "shot_width": 1200,
-      "shot_height": 822
-    },
-    {
       "repo": "starkwm/stark-blood",
       "summary": "Blood libraries for macOS system services.",
       "category": "libraries",
@@ -12316,6 +12314,41 @@
       "shot_height": 545
     },
     {
+      "repo": "ThatOrJohn/osso",
+      "summary": "A music workstation for Apple Silicon Macs, written in Blood: instruments, effects, piano roll, automation, audio tracks, and a built-in tutorial.",
+      "category": "games-graphics-media",
+      "stars": 3,
+      "license": "GPL-3.0",
+      "homepage": "",
+      "topics": [
+        "apple-silicon",
+        "audio",
+        "blood-lang",
+        "daw",
+        "drum-machine",
+        "macos",
+        "midi",
+        "music",
+        "music-production",
+        "piano-roll",
+        "sequencer",
+        "synthesizer"
+      ],
+      "created": "2026-12-25",
+      "pushed": "2027-01-01",
+      "blood_files": 141,
+      "added": "2026-12-31",
+      "gained": 3,
+      "works_on": [
+        "macos"
+      ],
+      "release": "v0.26.2",
+      "released": "2027-01-01",
+      "downloads": [],
+      "shot_width": 1200,
+      "shot_height": 822
+    },
+    {
       "repo": "IAmTheParsifal/BloodEngine",
       "summary": "A game engine written in blood-lang, suitable for agentic coders.",
       "category": "games-graphics-media",
@@ -12367,37 +12400,97 @@
       "shot_height": 0
     },
     {
-      "repo": "harshabuddala/bloodytube",
-      "summary": "YouTube and YouTube Music in one small, fast app for Mac, Android and Linux. Written in Blood.",
+      "repo": "Physkx/marklongden",
+      "summary": "Personal Website",
+      "category": "web-networking",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "https://marklongden.com/",
+      "topics": [
+        "benchmarking",
+        "philosophy-of-mind",
+        "webgpu-shaders",
+        "blood-lang"
+      ],
+      "created": "2026-11-30",
+      "pushed": "2026-12-31",
+      "blood_files": 13,
+      "added": "2026-12-30",
+      "gained": 0,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
+      "repo": "Wibias/bloodroot",
+      "summary": "Native Windows disk-space explorer written in Blood: live map, cleanup findings and read-only Git worktree review.",
       "category": "desktop-mobile-apps",
       "stars": 3,
       "license": "MIT",
       "homepage": "",
       "topics": [
-        "android",
         "blood-lang",
-        "linux",
-        "macos",
-        "music-player",
-        "open-source",
-        "video-player",
-        "youtube",
-        "youtube-music"
+        "cleanup",
+        "disk-space",
+        "file-explorer",
+        "git-worktrees",
+        "windows"
       ],
-      "created": "2026-12-31",
-      "pushed": "2027-01-01",
-      "blood_files": 315,
-      "added": "2027-01-01",
-      "gained": 3,
+      "created": "2026-12-24",
+      "pushed": "2026-12-28",
+      "blood_files": 92,
+      "added": "2026-12-31",
+      "gained": 0,
       "works_on": [
-        "macos",
+        "windows"
+      ],
+      "release": "v0.15.1",
+      "released": "2026-12-28",
+      "downloads": [
+        {
+          "name": "bloodroot.exe",
+          "system": "windows",
+          "chip": ""
+        },
+        {
+          "name": "Bloodroot-Setup-0.15.1.exe",
+          "system": "windows",
+          "chip": ""
+        }
+      ],
+      "shot_width": 1200,
+      "shot_height": 774
+    },
+    {
+      "repo": "ribelo/bwl",
+      "summary": "Pure-Blood Wayland wire protocol, XML codegen, headless wl_shm/dmabuf compositor, and native Wayland client library",
+      "category": "libraries",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "blood-lang",
+        "compositor",
+        "linux",
+        "systems-programming",
+        "wayland"
+      ],
+      "created": "2026-12-23",
+      "pushed": "2027-01-01",
+      "blood_files": 99,
+      "added": "2026-12-30",
+      "gained": 0,
+      "works_on": [
         "linux"
       ],
-      "release": "v1.2",
-      "released": "2026-12-31",
+      "release": "",
+      "released": "",
       "downloads": [],
-      "shot_width": 1200,
-      "shot_height": 675
+      "shot_width": 0,
+      "shot_height": 0
     },
     {
       "repo": "RazoBeckett/bloodwarden",
@@ -12518,99 +12611,6 @@
       "shot_height": 774
     },
     {
-      "repo": "Physkx/marklongden",
-      "summary": "Personal Website",
-      "category": "web-networking",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "https://marklongden.com/",
-      "topics": [
-        "benchmarking",
-        "philosophy-of-mind",
-        "webgpu-shaders",
-        "blood-lang"
-      ],
-      "created": "2026-11-30",
-      "pushed": "2026-12-31",
-      "blood_files": 13,
-      "added": "2026-12-30",
-      "gained": 0,
-      "works_on": [],
-      "release": "",
-      "released": "",
-      "downloads": [],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
-      "repo": "Wibias/bloodroot",
-      "summary": "Native Windows disk-space explorer written in Blood: live map, cleanup findings and read-only Git worktree review.",
-      "category": "desktop-mobile-apps",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "blood-lang",
-        "cleanup",
-        "disk-space",
-        "file-explorer",
-        "git-worktrees",
-        "windows"
-      ],
-      "created": "2026-12-24",
-      "pushed": "2026-12-28",
-      "blood_files": 92,
-      "added": "2026-12-31",
-      "gained": 0,
-      "works_on": [
-        "windows"
-      ],
-      "release": "v0.15.1",
-      "released": "2026-12-28",
-      "downloads": [
-        {
-          "name": "bloodroot.exe",
-          "system": "windows",
-          "chip": ""
-        },
-        {
-          "name": "Bloodroot-Setup-0.15.1.exe",
-          "system": "windows",
-          "chip": ""
-        }
-      ],
-      "shot_width": 1200,
-      "shot_height": 774
-    },
-    {
-      "repo": "ribelo/bwl",
-      "summary": "Pure-Blood Wayland wire protocol, XML codegen, headless wl_shm/dmabuf compositor, and native Wayland client library",
-      "category": "libraries",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "blood-lang",
-        "compositor",
-        "linux",
-        "systems-programming",
-        "wayland"
-      ],
-      "created": "2026-12-23",
-      "pushed": "2027-01-01",
-      "blood_files": 99,
-      "added": "2026-12-30",
-      "gained": 0,
-      "works_on": [
-        "linux"
-      ],
-      "release": "",
-      "released": "",
-      "downloads": [],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
       "repo": "Levi1Queda/blood-wayland",
       "summary": "Wayland SDK for the Blood programming language from Anomaly. Protocol XML code generator for typed client and server bindings, direct libwayland FFI and a headless xdg-shell window example for Linux CI.",
       "category": "libraries",
@@ -12728,6 +12728,33 @@
       "pushed": "2027-01-01",
       "blood_files": 47,
       "added": "2026-12-30",
+      "gained": 0,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
+      "repo": "yusakman/blood-math3d",
+      "summary": "Dependency-free 3D math for Blood: column-major Mat4, Vec3, quaternions, scalar helpers and a spherical camera rig.",
+      "category": "games-graphics-media",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "3d-math",
+        "blood",
+        "blood-lang",
+        "graphics",
+        "linear-algebra",
+        "math"
+      ],
+      "created": "2026-12-23",
+      "pushed": "2026-12-29",
+      "blood_files": 13,
+      "added": "2027-01-01",
       "gained": 0,
       "works_on": [],
       "release": "",
@@ -13242,6 +13269,31 @@
       "shot_height": 747
     },
     {
+      "repo": "yusakman/blood-webgl",
+      "summary": "WebGL2 bindings and a testable host contract for Blood: an extern service for the calls a 3D scene needs, a checked constant table, and an in-VM record host.",
+      "category": "games-graphics-media",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "blood",
+        "blood-lang",
+        "webgl2",
+        "graphics"
+      ],
+      "created": "2026-12-24",
+      "pushed": "2026-12-29",
+      "blood_files": 7,
+      "added": "2027-01-01",
+      "gained": 0,
+      "works_on": [],
+      "release": "v0.2.0",
+      "released": "2026-12-29",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
       "repo": "nearbycoder/hell-house",
       "summary": "Your sister disappeared when you were nine. Last night, she telephoned. A horror game written in Blood, drawn with WebGPU.",
       "category": "games-graphics-media",
@@ -13424,7 +13476,7 @@
       "repo": "lusor-ai/lusor",
       "summary": "Bring agents to mobile. Deploy real iPhones and Android devices in the cloud at scale.",
       "category": "ai-agents",
-      "stars": 3387,
+      "stars": 3388,
       "license": "MIT",
       "homepage": "https://lusor.ai",
       "topics": [
@@ -13444,7 +13496,7 @@
       "pushed": "2027-01-01",
       "blood_files": 20,
       "added": "2026-12-30",
-      "gained": 206,
+      "gained": 207,
       "works_on": [],
       "release": "v0.7.34",
       "released": "2026-12-30",
@@ -13497,7 +13549,7 @@
       "repo": "anomalyco/bleed",
       "summary": "A design tool in your browser. Layout, photo editing, live shaders, and code on one canvas, for people and agents. Free, no account.",
       "category": "games-graphics-media",
-      "stars": 1756,
+      "stars": 1758,
       "license": "MIT",
       "homepage": "https://bleed.build",
       "topics": [
@@ -13514,7 +13566,7 @@
       "pushed": "2027-01-01",
       "blood_files": 491,
       "added": "2026-12-30",
-      "gained": 1756,
+      "gained": 1758,
       "works_on": [],
       "release": "",
       "released": "",
@@ -14046,7 +14098,7 @@
       "repo": "ChloeVPin/Bloodcast",
       "summary": "A small launcher for macOS and Linux, written in Blood, with native Liquid Glass.",
       "category": "desktop-mobile-apps",
-      "stars": 141,
+      "stars": 142,
       "license": "MIT",
       "homepage": "",
       "topics": [
@@ -14063,7 +14115,7 @@
       "pushed": "2027-01-01",
       "blood_files": 388,
       "added": "2026-12-30",
-      "gained": 141,
+      "gained": 142,
       "works_on": [
         "macos",
         "linux"
@@ -15754,6 +15806,29 @@
       "shot_height": 330
     },
     {
+      "repo": "waynesutton/blood-convex-quickstart-demo",
+      "summary": "Blood community index of apps, tools and resources built with Anomaly's Blood language and convex quickstart",
+      "category": "learning-resources",
+      "stars": 17,
+      "license": "",
+      "homepage": "https://bloodbath.sh/",
+      "topics": [
+        "blood",
+        "convex"
+      ],
+      "created": "2026-12-25",
+      "pushed": "2026-12-31",
+      "blood_files": 4,
+      "added": "2026-12-30",
+      "gained": 17,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 1200,
+      "shot_height": 630
+    },
+    {
       "repo": "paralin/bruit",
       "summary": "Audio for Blood with VST3 support",
       "category": "games-graphics-media",
@@ -15778,29 +15853,6 @@
       "downloads": [],
       "shot_width": 0,
       "shot_height": 0
-    },
-    {
-      "repo": "waynesutton/blood-convex-quickstart-demo",
-      "summary": "Blood community index of apps, tools and resources built with Anomaly's Blood language and convex quickstart",
-      "category": "learning-resources",
-      "stars": 16,
-      "license": "",
-      "homepage": "https://bloodbath.sh/",
-      "topics": [
-        "blood",
-        "convex"
-      ],
-      "created": "2026-12-25",
-      "pushed": "2026-12-31",
-      "blood_files": 4,
-      "added": "2026-12-30",
-      "gained": 16,
-      "works_on": [],
-      "release": "",
-      "released": "",
-      "downloads": [],
-      "shot_width": 1200,
-      "shot_height": 630
     },
     {
       "repo": "0xBreadguy/blueblood",
@@ -17279,6 +17331,29 @@
       "shot_height": 606
     },
     {
+      "repo": "sebday/evoshell",
+      "summary": "🐧 Blood & Hyprland Arch desktop",
+      "category": "desktop-mobile-apps",
+      "stars": 5,
+      "license": "",
+      "homepage": "",
+      "topics": [
+        "blood",
+        "hyprland-arch"
+      ],
+      "created": "2024-10-15",
+      "pushed": "2026-12-31",
+      "blood_files": 450,
+      "added": "2026-12-30",
+      "gained": 0,
+      "works_on": [],
+      "release": "v5.1",
+      "released": "2026-12-30",
+      "downloads": [],
+      "shot_width": 1200,
+      "shot_height": 675
+    },
+    {
       "repo": "Thimorrow/bloodtest",
       "summary": "A JavaScript and TypeScript test runner built with Blood and JavaScriptCore. Tracks imports and reruns affected tests on macOS and Linux.",
       "category": "developer-tools",
@@ -17323,29 +17398,6 @@
       ],
       "shot_width": 0,
       "shot_height": 0
-    },
-    {
-      "repo": "sebday/evoshell",
-      "summary": "🐧 Blood & Hyprland Arch desktop",
-      "category": "desktop-mobile-apps",
-      "stars": 5,
-      "license": "",
-      "homepage": "",
-      "topics": [
-        "blood",
-        "hyprland-arch"
-      ],
-      "created": "2024-10-15",
-      "pushed": "2026-12-31",
-      "blood_files": 450,
-      "added": "2026-12-30",
-      "gained": 0,
-      "works_on": [],
-      "release": "v5.1",
-      "released": "2026-12-30",
-      "downloads": [],
-      "shot_width": 1200,
-      "shot_height": 675
     },
     {
       "repo": "Walkercito/blood-core",
@@ -17719,6 +17771,50 @@
       "shot_height": 450
     },
     {
+      "repo": "Xh4H/Leech",
+      "summary": "A lightweight web fuzzer written in Blood for Linux and macOS",
+      "category": "terminal-tools",
+      "stars": 4,
+      "license": "MIT",
+      "homepage": "https://leech.run",
+      "topics": [
+        "blood",
+        "cli",
+        "http",
+        "testing"
+      ],
+      "created": "2026-12-27",
+      "pushed": "2026-12-28",
+      "blood_files": 49,
+      "added": "2026-12-30",
+      "gained": 4,
+      "works_on": [
+        "macos",
+        "linux"
+      ],
+      "release": "v0.3.0",
+      "released": "2026-12-27",
+      "downloads": [
+        {
+          "name": "leech-macos-arm64.tar.gz",
+          "system": "macos",
+          "chip": "Apple silicon"
+        },
+        {
+          "name": "leech-linux-x86_64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        },
+        {
+          "name": "leech-linux-arm64.tar.gz",
+          "system": "linux",
+          "chip": "ARM64"
+        }
+      ],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
       "repo": "Zozi96/spoor",
       "summary": "Indexed code search for AI agents, written in Blood: mmap trigram index, global daemon, token-budgeted output, MCP server",
       "category": "ai-agents",
@@ -17929,50 +18025,6 @@
       ],
       "shot_width": 1200,
       "shot_height": 810
-    },
-    {
-      "repo": "Xh4H/Leech",
-      "summary": "A lightweight web fuzzer written in Blood for Linux and macOS",
-      "category": "terminal-tools",
-      "stars": 4,
-      "license": "MIT",
-      "homepage": "https://leech.run",
-      "topics": [
-        "blood",
-        "cli",
-        "http",
-        "testing"
-      ],
-      "created": "2026-12-27",
-      "pushed": "2026-12-28",
-      "blood_files": 49,
-      "added": "2026-12-30",
-      "gained": 4,
-      "works_on": [
-        "macos",
-        "linux"
-      ],
-      "release": "v0.3.0",
-      "released": "2026-12-27",
-      "downloads": [
-        {
-          "name": "leech-macos-arm64.tar.gz",
-          "system": "macos",
-          "chip": "Apple silicon"
-        },
-        {
-          "name": "leech-linux-x86_64.tar.gz",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "leech-linux-arm64.tar.gz",
-          "system": "linux",
-          "chip": "ARM64"
-        }
-      ],
-      "shot_width": 0,
-      "shot_height": 0
     },
     {
       "repo": "Shrpp/aura",
@@ -18629,7 +18681,7 @@
       ],
       "created": "2026-12-26",
       "pushed": "2027-01-01",
-      "blood_files": 2876,
+      "blood_files": 2881,
       "added": "2027-01-01",
       "gained": 3,
       "works_on": [],
@@ -19031,69 +19083,6 @@
       "shot_height": 510
     },
     {
-      "repo": "alexgorbatchev/goshazam",
-      "summary": "Blood CLI for Shazam audio fingerprinting and track recognition",
-      "category": "terminal-tools",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "shazam",
-        "shazam-api",
-        "audio-fingerprinting",
-        "blood",
-        "cli",
-        "linux",
-        "macos"
-      ],
-      "created": "2026-08-24",
-      "pushed": "2027-01-01",
-      "blood_files": 12,
-      "added": "2027-01-01",
-      "gained": 0,
-      "works_on": [
-        "macos",
-        "linux",
-        "windows"
-      ],
-      "release": "v0.8.1",
-      "released": "2026-10-20",
-      "downloads": [
-        {
-          "name": "goshazam_0.8.1_windows_arm64.zip",
-          "system": "windows",
-          "chip": "ARM64"
-        },
-        {
-          "name": "goshazam_0.8.1_windows_amd64.zip",
-          "system": "windows",
-          "chip": "x64"
-        },
-        {
-          "name": "goshazam_0.8.1_linux_arm64.tar.gz",
-          "system": "linux",
-          "chip": "ARM64"
-        },
-        {
-          "name": "goshazam_0.8.1_darwin_arm64.tar.gz",
-          "system": "macos",
-          "chip": "Apple silicon"
-        },
-        {
-          "name": "goshazam_0.8.1_linux_amd64.tar.gz",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "goshazam_0.8.1_darwin_amd64.tar.gz",
-          "system": "macos",
-          "chip": "Intel"
-        }
-      ],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
       "repo": "IslamBaraka90/bloodchart",
       "summary": "An open-source market charting workspace powered by Blood and WebAssembly. Interactive candlesticks, technical indicators, drawings and bar replay.",
       "category": "libraries",
@@ -19224,6 +19213,69 @@
       ],
       "shot_width": 1200,
       "shot_height": 818
+    },
+    {
+      "repo": "alexgorbatchev/goshazam",
+      "summary": "Blood CLI for Shazam audio fingerprinting and track recognition",
+      "category": "terminal-tools",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "shazam",
+        "shazam-api",
+        "audio-fingerprinting",
+        "blood",
+        "cli",
+        "linux",
+        "macos"
+      ],
+      "created": "2026-08-24",
+      "pushed": "2027-01-01",
+      "blood_files": 12,
+      "added": "2027-01-01",
+      "gained": 0,
+      "works_on": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "release": "v0.8.1",
+      "released": "2026-10-20",
+      "downloads": [
+        {
+          "name": "goshazam_0.8.1_windows_arm64.zip",
+          "system": "windows",
+          "chip": "ARM64"
+        },
+        {
+          "name": "goshazam_0.8.1_windows_amd64.zip",
+          "system": "windows",
+          "chip": "x64"
+        },
+        {
+          "name": "goshazam_0.8.1_linux_arm64.tar.gz",
+          "system": "linux",
+          "chip": "ARM64"
+        },
+        {
+          "name": "goshazam_0.8.1_darwin_arm64.tar.gz",
+          "system": "macos",
+          "chip": "Apple silicon"
+        },
+        {
+          "name": "goshazam_0.8.1_linux_amd64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        },
+        {
+          "name": "goshazam_0.8.1_darwin_amd64.tar.gz",
+          "system": "macos",
+          "chip": "Intel"
+        }
+      ],
+      "shot_width": 0,
+      "shot_height": 0
     },
     {
       "repo": "safoinme/pickprofile",
@@ -19375,49 +19427,103 @@
       "shot_height": 675
     },
     {
-      "repo": "jangkau-solusi-digital/bloodload",
-      "summary": "HTTP load testing for your terminal and your CI. Written in Blood.",
-      "category": "web-networking",
+      "repo": "rkeshs/perigee",
+      "summary": "Every agent skill you have, in one place. A desktop app to find, install, update and remove skills for Claude Code, Codex, Cursor and more.",
+      "category": "ai-agents",
       "stars": 3,
       "license": "MIT",
-      "homepage": "https://jangkau-solusi-digital.github.io/bloodload/",
+      "homepage": "",
       "topics": [
-        "benchmark",
+        "agent-skills",
         "blood",
-        "cli",
-        "http",
-        "load-testing"
+        "claude-code",
+        "codex",
+        "cursor",
+        "desktop-app",
+        "macos",
+        "skills"
       ],
-      "created": "2026-12-31",
-      "pushed": "2027-01-01",
-      "blood_files": 40,
-      "added": "2027-01-01",
+      "created": "2026-12-28",
+      "pushed": "2026-12-29",
+      "blood_files": 41,
+      "added": "2026-12-30",
       "gained": 3,
       "works_on": [
         "macos",
-        "linux"
+        "linux",
+        "windows"
       ],
-      "release": "v0.1.0",
-      "released": "2027-01-01",
+      "release": "v0.2.0",
+      "released": "2026-12-29",
       "downloads": [
         {
-          "name": "bloodload-0.1.0-macos-arm64.tar.gz",
-          "system": "macos",
-          "chip": "Apple silicon"
-        },
-        {
-          "name": "bloodload-0.1.0-linux-x86_64.tar.gz",
+          "name": "Perigee-0.2.0-linux-x86_64.AppImage",
           "system": "linux",
           "chip": "x64"
         },
         {
-          "name": "bloodload-0.1.0-linux-arm64.tar.gz",
+          "name": "Perigee-0.2.0-linux-amd64.deb",
           "system": "linux",
-          "chip": "ARM64"
+          "chip": "x64"
+        },
+        {
+          "name": "Perigee-0.2.0-windows.zip",
+          "system": "windows",
+          "chip": ""
+        },
+        {
+          "name": "Perigee-0.2.0-windows-setup.exe",
+          "system": "windows",
+          "chip": ""
+        },
+        {
+          "name": "Perigee-0.2.0-mac.dmg",
+          "system": "macos",
+          "chip": ""
+        },
+        {
+          "name": "Perigee-0.2.0-mac.zip",
+          "system": "macos",
+          "chip": ""
         }
       ],
-      "shot_width": 0,
-      "shot_height": 0
+      "shot_width": 1200,
+      "shot_height": 950
+    },
+    {
+      "repo": "danjdewhurst/framewake",
+      "summary": "A game engine in Blood. Record gameplay, rewind to any moment and try a different outcome.",
+      "category": "games-graphics-media",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "https://framewake.ddewhurst.com/",
+      "topics": [
+        "blood",
+        "deterministic-simulation",
+        "game-engine",
+        "gamedev",
+        "replay",
+        "webassembly"
+      ],
+      "created": "2026-12-27",
+      "pushed": "2027-01-01",
+      "blood_files": 1051,
+      "added": "2026-12-30",
+      "gained": 3,
+      "works_on": [
+        "linux"
+      ],
+      "release": "v0.42.0",
+      "released": "2026-12-30",
+      "downloads": [
+        {
+          "name": "framewake-linux-x86_64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        }
+      ],
+      "shot_width": 960,
+      "shot_height": 540
     },
     {
       "repo": "kryo1337/purereaction",
@@ -19492,6 +19598,51 @@
       "release": "",
       "released": "",
       "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
+      "repo": "jangkau-solusi-digital/bloodload",
+      "summary": "HTTP load testing for your terminal and your CI. Written in Blood.",
+      "category": "web-networking",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "https://jangkau-solusi-digital.github.io/bloodload/",
+      "topics": [
+        "benchmark",
+        "blood",
+        "cli",
+        "http",
+        "load-testing"
+      ],
+      "created": "2026-12-31",
+      "pushed": "2027-01-01",
+      "blood_files": 40,
+      "added": "2027-01-01",
+      "gained": 3,
+      "works_on": [
+        "macos",
+        "linux"
+      ],
+      "release": "v0.1.0",
+      "released": "2027-01-01",
+      "downloads": [
+        {
+          "name": "bloodload-0.1.0-macos-arm64.tar.gz",
+          "system": "macos",
+          "chip": "Apple silicon"
+        },
+        {
+          "name": "bloodload-0.1.0-linux-x86_64.tar.gz",
+          "system": "linux",
+          "chip": "x64"
+        },
+        {
+          "name": "bloodload-0.1.0-linux-arm64.tar.gz",
+          "system": "linux",
+          "chip": "ARM64"
+        }
+      ],
       "shot_width": 0,
       "shot_height": 0
     },
@@ -19673,105 +19824,6 @@
       "shot_height": 0
     },
     {
-      "repo": "rkeshs/perigee",
-      "summary": "Every agent skill you have, in one place. A desktop app to find, install, update and remove skills for Claude Code, Codex, Cursor and more.",
-      "category": "ai-agents",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "agent-skills",
-        "blood",
-        "claude-code",
-        "codex",
-        "cursor",
-        "desktop-app",
-        "macos",
-        "skills"
-      ],
-      "created": "2026-12-28",
-      "pushed": "2026-12-29",
-      "blood_files": 41,
-      "added": "2026-12-30",
-      "gained": 3,
-      "works_on": [
-        "macos",
-        "linux",
-        "windows"
-      ],
-      "release": "v0.2.0",
-      "released": "2026-12-29",
-      "downloads": [
-        {
-          "name": "Perigee-0.2.0-linux-x86_64.AppImage",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "Perigee-0.2.0-linux-amd64.deb",
-          "system": "linux",
-          "chip": "x64"
-        },
-        {
-          "name": "Perigee-0.2.0-windows.zip",
-          "system": "windows",
-          "chip": ""
-        },
-        {
-          "name": "Perigee-0.2.0-windows-setup.exe",
-          "system": "windows",
-          "chip": ""
-        },
-        {
-          "name": "Perigee-0.2.0-mac.dmg",
-          "system": "macos",
-          "chip": ""
-        },
-        {
-          "name": "Perigee-0.2.0-mac.zip",
-          "system": "macos",
-          "chip": ""
-        }
-      ],
-      "shot_width": 1200,
-      "shot_height": 950
-    },
-    {
-      "repo": "danjdewhurst/framewake",
-      "summary": "A game engine in Blood. Record gameplay, rewind to any moment and try a different outcome.",
-      "category": "games-graphics-media",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "https://framewake.ddewhurst.com/",
-      "topics": [
-        "blood",
-        "deterministic-simulation",
-        "game-engine",
-        "gamedev",
-        "replay",
-        "webassembly"
-      ],
-      "created": "2026-12-27",
-      "pushed": "2027-01-01",
-      "blood_files": 1051,
-      "added": "2026-12-30",
-      "gained": 3,
-      "works_on": [
-        "linux"
-      ],
-      "release": "v0.42.0",
-      "released": "2026-12-30",
-      "downloads": [
-        {
-          "name": "framewake-linux-x86_64.tar.gz",
-          "system": "linux",
-          "chip": "x64"
-        }
-      ],
-      "shot_width": 960,
-      "shot_height": 540
-    },
-    {
       "repo": "Werner1201/Sample",
       "summary": "A Blood Android Native UI Framework",
       "category": "desktop-mobile-apps",
@@ -19833,41 +19885,6 @@
       "downloads": [],
       "shot_width": 1200,
       "shot_height": 750
-    },
-    {
-      "repo": "leviathofnoesia/tick",
-      "summary": "CI on your own machine: checks your last commit in a clean copy, pushes it if it passes, and gives it a green tick on GitHub. Written in Blood.",
-      "category": "developer-tools",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "agent-skills",
-        "blood",
-        "ci",
-        "cli",
-        "local-ci",
-        "windows"
-      ],
-      "created": "2026-12-24",
-      "pushed": "2026-12-31",
-      "blood_files": 18,
-      "added": "2026-12-30",
-      "gained": 0,
-      "works_on": [
-        "windows"
-      ],
-      "release": "v0.2.0",
-      "released": "2026-12-24",
-      "downloads": [
-        {
-          "name": "tick.exe",
-          "system": "windows",
-          "chip": ""
-        }
-      ],
-      "shot_width": 0,
-      "shot_height": 0
     },
     {
       "repo": "Traves-Theberge/Tarot-Mcp-Blood",
@@ -19938,6 +19955,41 @@
       ],
       "shot_width": 1200,
       "shot_height": 675
+    },
+    {
+      "repo": "leviathofnoesia/tick",
+      "summary": "CI on your own machine: checks your last commit in a clean copy, pushes it if it passes, and gives it a green tick on GitHub. Written in Blood.",
+      "category": "developer-tools",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "agent-skills",
+        "blood",
+        "ci",
+        "cli",
+        "local-ci",
+        "windows"
+      ],
+      "created": "2026-12-24",
+      "pushed": "2026-12-31",
+      "blood_files": 18,
+      "added": "2026-12-30",
+      "gained": 0,
+      "works_on": [
+        "windows"
+      ],
+      "release": "v0.2.0",
+      "released": "2026-12-24",
+      "downloads": [
+        {
+          "name": "tick.exe",
+          "system": "windows",
+          "chip": ""
+        }
+      ],
+      "shot_width": 0,
+      "shot_height": 0
     },
     {
       "repo": "echohtp/blood-pda",
@@ -20114,6 +20166,55 @@
       "shot_height": 0
     },
     {
+      "repo": "ale0aranda/vein",
+      "summary": "A lightweight utility library for Blood, providing ergonomic abstractions over common system operations.",
+      "category": "libraries",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [
+        "blood",
+        "process-manager"
+      ],
+      "created": "2026-12-23",
+      "pushed": "2026-12-24",
+      "blood_files": 11,
+      "added": "2026-12-30",
+      "gained": 0,
+      "works_on": [],
+      "release": "vein-v0.2.0",
+      "released": "2026-12-24",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
+      "repo": "StringNick/zrowui-material",
+      "summary": "Material 3 components for zrowui, written in Blood",
+      "category": "libraries",
+      "stars": 3,
+      "license": "Apache-2.0",
+      "homepage": "https://ui.zrow.dev/material/",
+      "topics": [
+        "blood",
+        "gui",
+        "material-design",
+        "material3",
+        "ui-components"
+      ],
+      "created": "2026-12-28",
+      "pushed": "2027-01-01",
+      "blood_files": 67,
+      "added": "2026-12-30",
+      "gained": 3,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 640,
+      "shot_height": 480
+    },
+    {
       "repo": "kvvasuu/blood-bath",
       "summary": "Real-time 3D blood simulation written in Blood, compiled to WebAssembly and rendered with WebGPU.",
       "category": "games-graphics-media",
@@ -20197,55 +20298,6 @@
       "downloads": [],
       "shot_width": 0,
       "shot_height": 0
-    },
-    {
-      "repo": "ale0aranda/vein",
-      "summary": "A lightweight utility library for Blood, providing ergonomic abstractions over common system operations.",
-      "category": "libraries",
-      "stars": 3,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [
-        "blood",
-        "process-manager"
-      ],
-      "created": "2026-12-23",
-      "pushed": "2026-12-24",
-      "blood_files": 11,
-      "added": "2026-12-30",
-      "gained": 0,
-      "works_on": [],
-      "release": "vein-v0.2.0",
-      "released": "2026-12-24",
-      "downloads": [],
-      "shot_width": 0,
-      "shot_height": 0
-    },
-    {
-      "repo": "StringNick/zrowui-material",
-      "summary": "Material 3 components for zrowui, written in Blood",
-      "category": "libraries",
-      "stars": 3,
-      "license": "Apache-2.0",
-      "homepage": "https://ui.zrow.dev/material/",
-      "topics": [
-        "blood",
-        "gui",
-        "material-design",
-        "material3",
-        "ui-components"
-      ],
-      "created": "2026-12-28",
-      "pushed": "2027-01-01",
-      "blood_files": 67,
-      "added": "2026-12-30",
-      "gained": 3,
-      "works_on": [],
-      "release": "",
-      "released": "",
-      "downloads": [],
-      "shot_width": 640,
-      "shot_height": 480
     },
     {
       "repo": "tuancookiez-hub/bloodpaw",
@@ -20442,7 +20494,7 @@
       "repo": "anomalyco/bloodshot",
       "summary": "A code-first film studio written in Blood",
       "category": "games-graphics-media",
-      "stars": 8835,
+      "stars": 8837,
       "license": "MIT",
       "homepage": "",
       "topics": [],
@@ -20450,7 +20502,7 @@
       "pushed": "2027-01-01",
       "blood_files": 1559,
       "added": "2026-12-30",
-      "gained": 8835,
+      "gained": 8837,
       "works_on": [
         "macos",
         "linux"
@@ -20476,7 +20528,7 @@
       "repo": "anomalyco/switchblade",
       "summary": "A native keyboard launcher for macOS, Windows, and Linux, written in Blood.",
       "category": "desktop-mobile-apps",
-      "stars": 1306,
+      "stars": 1307,
       "license": "MIT",
       "homepage": "https://anoma.ly/switchblade/",
       "topics": [
@@ -20491,7 +20543,7 @@
       "pushed": "2027-01-01",
       "blood_files": 1030,
       "added": "2026-12-30",
-      "gained": 1306,
+      "gained": 1307,
       "works_on": [
         "macos",
         "linux",
@@ -21285,7 +21337,7 @@
       "repo": "zerb-ash/Bloody",
       "summary": "File manager and notepad for Windows, written in Blood",
       "category": "desktop-mobile-apps",
-      "stars": 109,
+      "stars": 110,
       "license": "MIT",
       "homepage": "",
       "topics": [],
@@ -21293,7 +21345,7 @@
       "pushed": "2027-01-01",
       "blood_files": 34,
       "added": "2026-12-30",
-      "gained": 109,
+      "gained": 110,
       "works_on": [
         "windows"
       ],
@@ -21690,13 +21742,13 @@
         "linux",
         "windows"
       ],
-      "release": "v1.0.5",
+      "release": "v1.0.6",
       "released": "2027-01-01",
       "downloads": [
         {
-          "name": "Bloodmail-linux-x86_64.zip",
-          "system": "linux",
-          "chip": "x64"
+          "name": "Bloodmail-macos-arm64.zip",
+          "system": "macos",
+          "chip": "Apple silicon"
         },
         {
           "name": "Bloodmail-macos-arm64.dmg",
@@ -21704,9 +21756,9 @@
           "chip": "Apple silicon"
         },
         {
-          "name": "Bloodmail-macos-arm64.zip",
-          "system": "macos",
-          "chip": "Apple silicon"
+          "name": "Bloodmail-linux-x86_64.zip",
+          "system": "linux",
+          "chip": "x64"
         },
         {
           "name": "Bloodmail-windows-x86_64.zip",
@@ -22477,6 +22529,26 @@
       "shot_height": 0
     },
     {
+      "repo": "thdxr/bloodblock",
+      "summary": "A browser extension that blocks every person on X with the string \"blood\" in their tweet. Written in Blood + blood-web.",
+      "category": "web-networking",
+      "stars": 19,
+      "license": "MIT",
+      "homepage": "",
+      "topics": [],
+      "created": "2027-01-01",
+      "pushed": "2027-01-01",
+      "blood_files": 5,
+      "added": "2027-01-01",
+      "gained": 19,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 0,
+      "shot_height": 0
+    },
+    {
       "repo": "mkecasewire/bloodline-daw",
       "summary": "A free, open source digital audio workstation that runs in the browser, written in Blood",
       "category": "games-graphics-media",
@@ -22579,26 +22651,6 @@
       "downloads": [],
       "shot_width": 1200,
       "shot_height": 892
-    },
-    {
-      "repo": "thdxr/bloodblock",
-      "summary": "A browser extension that blocks every person on X with the string \"blood\" in their tweet. Written in Blood + blood-web.",
-      "category": "web-networking",
-      "stars": 18,
-      "license": "MIT",
-      "homepage": "",
-      "topics": [],
-      "created": "2027-01-01",
-      "pushed": "2027-01-01",
-      "blood_files": 5,
-      "added": "2027-01-01",
-      "gained": 18,
-      "works_on": [],
-      "release": "",
-      "released": "",
-      "downloads": [],
-      "shot_width": 0,
-      "shot_height": 0
     },
     {
       "repo": "kevintngo/izlune-town",
@@ -27145,6 +27197,36 @@
       "shot_height": 0
     },
     {
+      "repo": "heggemsnes/rivlet",
+      "summary": "Interactive vector animations in an open JSON format. Small Blood-compiled WebAssembly player + browser studio.",
+      "category": "databases-storage",
+      "stars": 3,
+      "license": "MIT",
+      "homepage": "https://rivlet.dev",
+      "topics": [
+        "animation",
+        "lottie",
+        "mcp",
+        "react",
+        "state-machine",
+        "svg",
+        "vector",
+        "wasm",
+        "web-component"
+      ],
+      "created": "2026-12-28",
+      "pushed": "2026-12-28",
+      "blood_files": 36,
+      "added": "2027-01-01",
+      "gained": 3,
+      "works_on": [],
+      "release": "",
+      "released": "",
+      "downloads": [],
+      "shot_width": 900,
+      "shot_height": 480
+    },
+    {
       "repo": "osbyrne/macclean",
       "summary": "Disk cleaner for JS and Rust devs",
       "category": "desktop-mobile-apps",
@@ -29589,7 +29671,7 @@
       "repo": "bjarneo/kaiju",
       "summary": "A Wayland OpenGL terminal emulator",
       "category": "terminal-tools",
-      "stars": 19,
+      "stars": 20,
       "license": "MIT",
       "homepage": "https://bjarneo.github.io/kaiju/",
       "topics": [],
@@ -29597,7 +29679,7 @@
       "pushed": "2027-01-01",
       "blood_files": 34,
       "added": "2026-12-30",
-      "gained": 19,
+      "gained": 20,
       "works_on": [
         "linux"
       ],
@@ -30803,7 +30885,7 @@
       "repo": "SyedMuzamilM/marrow",
       "summary": "Low-memory, GPU-accelerated machine learning & deep learning framework in Blood 0.0.30 (Metal, CUDA, Accelerate AMX, Pure SIMD)",
       "category": "ai-agents",
-      "stars": 14,
+      "stars": 15,
       "license": "MIT",
       "homepage": "",
       "topics": [],
@@ -30811,7 +30893,7 @@
       "pushed": "2027-01-01",
       "blood_files": 26,
       "added": "2027-01-01",
-      "gained": 14,
+      "gained": 15,
       "works_on": [],
       "release": "",
       "released": "",
